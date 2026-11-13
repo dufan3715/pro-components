@@ -37,6 +37,7 @@ pro-components/
 │   ├── element-plus-pro/      # 基于 Element Plus 的 Pro 组件
 │   └── vant-pro/              # 基于 Vant 的移动端 Pro 组件
 ├── examples/                  # 组件开发与演示示例项目
+├── e2e/                       # Playwright 真实浏览器 E2E 与 lab 夹具
 ├── scripts/                   # 辅助构建与 API 生成脚本
 └── package.json               # 根项目配置文件
 ```
@@ -66,7 +67,18 @@ pnpm dev
 pnpm lint
 ```
 
-### 4. 生成统一 API 接口元数据
+### 4. 测试
+
+```bash
+pnpm test:coverage       # 五包单测 + 覆盖率 + JUnit
+pnpm test:e2e            # 真实浏览器 E2E
+pnpm test:e2e:typecheck  # E2E 代码类型检查
+pnpm test:e2e:ui         # Playwright UI Mode（本地看执行过程）
+```
+
+E2E 的目录、覆盖矩阵与调试方式见 [e2e/README.md](./e2e/README.md)。
+
+### 5. 生成统一 API 接口元数据
 
 ```bash
 pnpm generate:api

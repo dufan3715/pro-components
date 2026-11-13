@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProForm Field Contract Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        overflow: hidden;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        padding: 12px;
+      }
+      /* 动画会干扰几何断言，lab 内统一关闭 */
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+      .lab-scroll {
+        height: 240px;
+        overflow-y: auto;
+        border: 1px solid #d9d9d9;
+        border-radius: 4px;
+        padding: 8px 12px;
+        box-sizing: border-box;
+      }
+      .lab-actions {
+        margin-top: 12px;
+      }
+    </style>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./pro-form-field-lab.ts"></script>
+  </body>
+</html>

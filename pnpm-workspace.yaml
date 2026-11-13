@@ -3,6 +3,7 @@ packages:
   - docs
   - docs/*
   - examples
+  - e2e
   - examples-next
 allowBuilds:
   core-js: true

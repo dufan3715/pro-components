@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProForm Popup Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        padding: 12px;
+      }
+      .lab-scroll {
+        height: 300px;
+        overflow-y: auto;
+        border: 1px solid #d9d9d9;
+        padding: 8px 12px;
+        box-sizing: border-box;
+      }
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    </style>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./pro-form-popup-lab.ts"></script>
+  </body>
+</html>

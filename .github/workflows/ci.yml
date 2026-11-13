@@ -11,6 +11,11 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
 jobs:
   build:
     name: Lint & Test & Build
@@ -37,14 +42,51 @@ jobs:
       - name: Lint（校验模式，不写文件）
         run: pnpm lint:check
 
-      - name: Test all packages
-        run: pnpm -r test
+      - name: Test all packages（coverage + JUnit）
+        run: pnpm test:coverage
 
       - name: Build all packages
         run: pnpm -r --filter "./packages/*" build
+
+      - name: Typecheck E2E
+        run: pnpm test:e2e:typecheck
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: playwright-${{ runner.os }}-
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E
         run: pnpm test:e2e
+
+      - name: E2E summary
+        if: always()
+        run: node scripts/e2e-summary.mjs
+
+      - name: Publish Test Report
+        if: always()
+        continue-on-error: true
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: '**/test-results/*-junit.xml'
+          check_name: Test Report
+          detailed_summary: true
+          include_passed: true
+
+      - name: Upload test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-artifacts
+          path: |
+            test-results
+            playwright-report
+            packages/*/test-results
+            packages/*/coverage
+          if-no-files-found: ignore
+          retention-days: 7

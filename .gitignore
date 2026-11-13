@@ -46,4 +46,5 @@ packages/*/bin/init-ai.mjs
 # Playwright
 test-results
 playwright-report
+coverage
 blob-report

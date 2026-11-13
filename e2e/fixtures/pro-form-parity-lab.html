@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ProForm DOM Parity Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: system-ui, sans-serif;
+      }
+      #app {
+        display: flex;
+        gap: 24px;
+        padding: 16px;
+      }
+      .lab-pane {
+        flex: 1;
+        min-width: 0;
+      }
+      .lab-pane-title {
+        margin: 0 0 8px;
+        font-size: 13px;
+        color: #666;
+      }
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    </style>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./pro-form-parity-lab.ts"></script>
+  </body>
+</html>

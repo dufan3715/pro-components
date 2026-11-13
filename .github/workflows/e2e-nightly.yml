@@ -1,0 +1,52 @@
+name: E2E Nightly
+
+on:
+  schedule:
+    # UTC 18:00 = Asia/Shanghai 02:00
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-nightly
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E (Chromium / WebKit / Firefox)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium webkit firefox
+
+      - name: E2E (all browsers)
+        run: pnpm test:e2e
+        env:
+          E2E_BROWSERS: all
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts-nightly
+          path: |
+            test-results
+            playwright-report
+          retention-days: 7

@@ -2,3 +2,7 @@ node_modules
 dist
 es
 # public
+
+coverage
+test-results
+playwright-report

@@ -8,11 +8,16 @@ export default defineConfig({
   resolve: {
     alias: {
       '@qin-ui/pro-components-core': fileURLToPath(
-        new URL('../../packages/core/src/index.ts', import.meta.url)
+        new URL('../packages/core/src/index.ts', import.meta.url)
       ),
     },
   },
+  server: {
+    warmup: {
+      clientFiles: ['e2e/fixtures/*.html', 'e2e/fixtures/*.ts'],
+    },
+  },
   optimizeDeps: {
-    entries: ['e2e/fixtures/search-form-lab.html'],
+    entries: ['e2e/fixtures/*.html'],
   },
 });

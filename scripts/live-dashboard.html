@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Playwright Live</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1020;
+        --panel: #121a2e;
+        --panel-2: #18233d;
+        --border: #26344f;
+        --text: #e6edf7;
+        --muted: #8fa1bd;
+        --green: #3fb950;
+        --red: #f85149;
+        --yellow: #d29922;
+        --blue: #58a6ff;
+        --purple: #bc8cff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.5 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 20px;
+        align-items: center;
+        padding: 14px 20px;
+        background: rgba(11, 16, 32, 0.92);
+        border-bottom: 1px solid var(--border);
+        backdrop-filter: blur(8px);
+      }
+      h1 {
+        margin: 0;
+        font-size: 16px;
+        letter-spacing: 0.02em;
+      }
+      #status {
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      #status.running {
+        color: var(--blue);
+        border-color: var(--blue);
+      }
+      #status.passed {
+        color: var(--green);
+        border-color: var(--green);
+      }
+      #status.failed {
+        color: var(--red);
+        border-color: var(--red);
+      }
+      .counters {
+        display: flex;
+        gap: 12px;
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .counters b {
+        color: var(--text);
+        font-size: 14px;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 18px 20px 60px;
+      }
+      .test {
+        margin-bottom: 10px;
+        padding: 10px 14px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted);
+        border-radius: 8px;
+      }
+      .test.running {
+        border-left-color: var(--blue);
+      }
+      .test.passed {
+        border-left-color: var(--green);
+      }
+      .test.failed,
+      .test.timedOut {
+        border-left-color: var(--red);
+      }
+      .test.skipped {
+        border-left-color: var(--muted);
+        opacity: 0.75;
+      }
+      .test.interrupted {
+        border-left-color: var(--purple);
+      }
+      .test > header {
+        position: static;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+        padding: 0;
+        background: none;
+        border: 0;
+        backdrop-filter: none;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .running .dot {
+        background: var(--blue);
+        animation: pulse 1s infinite;
+      }
+      .passed .dot {
+        background: var(--green);
+      }
+      .failed .dot,
+      .timedOut .dot {
+        background: var(--red);
+      }
+      .interrupted .dot {
+        background: var(--purple);
+      }
+      @keyframes pulse {
+        50% {
+          opacity: 0.35;
+        }
+      }
+      .title {
+        font-weight: 600;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .dur {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .steps {
+        margin: 8px 0 0;
+        padding: 0 0 0 18px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .steps li {
+        margin: 2px 0;
+      }
+      .steps li.done::marker {
+        color: var(--green);
+      }
+      .steps li.running::marker {
+        color: var(--blue);
+      }
+      .error {
+        margin: 8px 0 0;
+        padding: 8px 10px;
+        overflow: auto;
+        color: #ffb4ad;
+        background: rgba(248, 81, 73, 0.08);
+        border: 1px solid rgba(248, 81, 73, 0.3);
+        border-radius: 6px;
+        font:
+          12px/1.45 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+        white-space: pre-wrap;
+      }
+      .shots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .shots a {
+        color: var(--blue);
+        font-size: 12px;
+      }
+      .shots img {
+        display: block;
+        width: 220px;
+        max-height: 160px;
+        object-fit: cover;
+        object-position: top;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+      }
+      .empty {
+        padding: 40px 0;
+        color: var(--muted);
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Playwright Live</h1>
+      <span id="status">等待测试开始…</span>
+      <div class="counters">
+        <span>总计 <b id="c-total">0</b></span>
+        <span>通过 <b id="c-passed">0</b></span>
+        <span>失败 <b id="c-failed">0</b></span>
+        <span>跳过 <b id="c-skipped">0</b></span>
+        <span>运行中 <b id="c-running">0</b></span>
+      </div>
+    </header>
+    <main id="tests">
+      <div class="empty">测试开始后，这里会实时显示用例、步骤与截图。</div>
+    </main>
+    <script>
+      const state = new Map();
+      const testsEl = document.getElementById('tests');
+      const statusEl = document.getElementById('status');
+      const counters = {
+        total: document.getElementById('c-total'),
+        passed: document.getElementById('c-passed'),
+        failed: document.getElementById('c-failed'),
+        skipped: document.getElementById('c-skipped'),
+        running: document.getElementById('c-running'),
+      };
+      let stats = { total: 0, passed: 0, failed: 0, skipped: 0, running: 0 };
+
+      const esc = value =>
+        String(value ?? '').replace(
+          /[&<>"']/g,
+          ch =>
+            ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;',
+            })[ch]
+        );
+
+      const fmt = ms =>
+        typeof ms === 'number' && ms >= 0 ? `${(ms / 1000).toFixed(2)}s` : '';
+
+      const refreshCounters = () => {
+        counters.total.textContent = stats.total;
+        counters.passed.textContent = stats.passed;
+        counters.failed.textContent = stats.failed;
+        counters.skipped.textContent = stats.skipped;
+        counters.running.textContent = stats.running;
+      };
+
+      const rowOf = test => {
+        let row = state.get(test.id);
+        if (row) return row;
+        row = document.createElement('article');
+        row.className = 'test running';
+        row.dataset.id = test.id;
+        row.innerHTML = `
+          <header>
+            <span class="dot"></span>
+            <span class="title">${esc(test.title)}</span>
+            <span class="meta">${esc(test.project)} · ${esc(test.file)}:${esc(test.line)}</span>
+            <span class="dur"></span>
+          </header>
+          <ol class="steps"></ol>
+          <pre class="error" hidden></pre>
+          <div class="shots"></div>
+        `;
+        testsEl.appendChild(row);
+        state.set(test.id, row);
+        stats.running += 1;
+        refreshCounters();
+        row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        return row;
+      };
+
+      const addStep = (testId, title) => {
+        const row = state.get(testId);
+        if (!row) return;
+        const list = row.querySelector('.steps');
+        const li = document.createElement('li');
+        li.className = 'running';
+        li.textContent = title;
+        list.appendChild(li);
+      };
+
+      const endStep = (testId, title, duration) => {
+        const row = state.get(testId);
+        if (!row) return;
+        const steps = [...row.querySelectorAll('.steps li.running')];
+        const li =
+          steps.reverse().find(item => item.textContent === title) ?? steps[0];
+        if (!li) return;
+        li.classList.remove('running');
+        li.classList.add('done');
+        const time = fmt(duration);
+        if (time) li.textContent = `${title} (${time})`;
+      };
+
+      const endTest = event => {
+        const row = rowOf(event.test);
+        row.className = `test ${event.status}`;
+        row.querySelector('.dur').textContent = fmt(event.duration);
+        if (event.error) {
+          const error = row.querySelector('.error');
+          error.hidden = false;
+          error.textContent = event.error;
+        }
+        for (const attachment of event.attachments ?? []) {
+          const link = document.createElement('a');
+          link.href = attachment.url;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          if (attachment.contentType.startsWith('image/')) {
+            const img = document.createElement('img');
+            img.src = attachment.url;
+            img.alt = attachment.name;
+            img.loading = 'lazy';
+            link.appendChild(img);
+          } else {
+            link.textContent = attachment.name;
+          }
+          row.querySelector('.shots').appendChild(link);
+        }
+        stats.running = Math.max(0, stats.running - 1);
+        if (event.status === 'passed') stats.passed += 1;
+        else if (event.status === 'skipped') stats.skipped += 1;
+        else stats.failed += 1;
+        refreshCounters();
+      };
+
+      const handle = event => {
+        switch (event.type) {
+          case 'begin':
+            stats = {
+              total: event.total,
+              passed: 0,
+              failed: 0,
+              skipped: 0,
+              running: 0,
+            };
+            state.clear();
+            testsEl.innerHTML = '';
+            statusEl.className = 'running';
+            statusEl.textContent = '运行中…';
+            refreshCounters();
+            break;
+          case 'test-begin':
+            rowOf(event.test);
+            break;
+          case 'step-begin':
+            addStep(event.testId, event.title);
+            break;
+          case 'step-end':
+            endStep(event.testId, event.title, event.duration);
+            break;
+          case 'test-end':
+            endTest(event);
+            break;
+          case 'end':
+            statusEl.className =
+              event.status === 'passed' ? 'passed' : 'failed';
+            statusEl.textContent =
+              event.status === 'passed' ? '全部完成' : '完成（有失败）';
+            break;
+        }
+      };
+
+      const source = new EventSource('/events');
+      source.onmessage = message => {
+        try {
+          handle(JSON.parse(message.data));
+        } catch {
+          /* 单条事件解析失败不阻塞后续事件 */
+        }
+      };
+    </script>
+  </body>
+</html>

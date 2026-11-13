@@ -31,7 +31,18 @@
     "lint:check:eslint": "eslint --cache \"**/*.{vue,js,ts,tsx}\"",
     "lint:check:stylelint": "stylelint --cache \"**/*.{vue,css,scss,less}\" --cache --cache-location node_modules/.cache/stylelint/",
     "lint:check:prettier": "prettier --check \"**/*.{js,ts,json,tsx,css,less,scss,vue,html,md}\"",
-    "lint:check": "pnpm lint:check:eslint && pnpm lint:check:stylelint && pnpm lint:check:prettier && pnpm check:test-ids"
+    "lint:check": "pnpm lint:check:eslint && pnpm lint:check:stylelint && pnpm lint:check:prettier && pnpm check:test-ids",
+    "test:e2e:visual": "E2E_VISUAL=1 playwright test e2e/visual.spec.ts",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:headed": "playwright test --headed --workers=1",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:live": "E2E_LIVE=1 playwright test --workers=1",
+    "test:e2e:trace": "playwright show-trace $(ls -t test-results/*/trace.zip | head -1)",
+    "test:e2e:visual:ui": "E2E_VISUAL=1 playwright test e2e/visual.spec.ts --ui",
+    "test:e2e:visual:headed": "E2E_VISUAL=1 playwright test e2e/visual.spec.ts --headed --workers=1",
+    "test:e2e:visual:live": "E2E_LIVE=1 E2E_VISUAL=1 playwright test e2e/visual.spec.ts --workers=1",
+    "test:coverage": "pnpm -r --filter \"./packages/*\" exec vitest run --coverage --coverage.reporter=text-summary --coverage.reporter=lcov --coverage.reporter=html --coverage.reportsDirectory=coverage --coverage.thresholds.lines=95 --coverage.thresholds.statements=92 --coverage.thresholds.functions=88 --coverage.thresholds.branches=84 --reporter=default --reporter=junit --outputFile.junit=test-results/unit-junit.xml",
+    "test:e2e:typecheck": "vue-tsc -p e2e/tsconfig.json --noEmit"
   },
   "devDependencies": {
     "@changesets/changelog-git": "0.2.1",
@@ -46,6 +57,7 @@
     "@playwright/test": "^1.65.0",
     "@stylelint-less/postcss-less": "^6.1.0",
     "@vitejs/plugin-vue": "^5.2.3",
+    "@vitest/coverage-v8": "4.1.11",
     "ant-design-vue": "^4.2.6",
     "eslint": "^9.24.0",
     "eslint-config-prettier": "^10.1.2",
