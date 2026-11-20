@@ -4,7 +4,6 @@ import ProForm from '../src/components/form/components/ProForm/index.vue';
 import { useForm } from '../src/components/form/hooks/useForm';
 import { useFields } from '../src/components/form/hooks/useFields';
 import { useFormRef } from '../src/components/form/hooks/useFormRef';
-import { useFormPopup } from '../src/components/form/hooks/useFormPopup';
 
 describe('表单适配层 Hook 测试 (vant-pro)', () => {
   // ----------------------------------------------------
@@ -118,26 +117,5 @@ describe('表单适配层 Hook 测试 (vant-pro)', () => {
     expect(wrapper.text()).not.toContain('请输入姓名');
 
     wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-F18 [判别]: standalone-N 兜底 id 唯一性
-  // ----------------------------------------------------
-  it('VP-F18 [判别]: 无组件上下文创建的弹层 id 走 standalone-N 兜底且多次创建互不重复', () => {
-    const first = useFormPopup(true);
-    const second = useFormPopup(true);
-
-    expect(first.contentId.value).toMatch(
-      /^pro-form-popup-content-standalone-\d+$/
-    );
-    expect(second.contentId.value).toMatch(
-      /^pro-form-popup-content-standalone-\d+$/
-    );
-    // 兜底种子逐次自增：两个独立弹层容器 id 与 Teleport 目标均不重复
-    expect(first.contentId.value).not.toBe(second.contentId.value);
-    expect(first.teleportTo.value).toBe(`#${first.contentId.value}`);
-    expect(second.teleportTo.value).toBe(`#${second.contentId.value}`);
-    // 同一实例内 id 恒定
-    expect(first.contentId.value).toBe(first.contentId.value);
   });
 });

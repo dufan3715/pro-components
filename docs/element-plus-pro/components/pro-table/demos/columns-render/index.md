@@ -10,7 +10,9 @@ aside: false
 import Demo from './demo.vue'
 </script>
 
-<Demo />
+<div class="demo-scroll vp-raw">
+  <Demo />
+</div>
 
 ## 代码
 

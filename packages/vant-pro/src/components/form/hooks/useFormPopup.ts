@@ -1,87 +1,112 @@
 import {
   computed,
   type ComputedRef,
+  type InjectionKey,
   inject,
   provide,
-  reactive,
   type Ref,
   ref,
+  shallowRef,
   getCurrentInstance,
-  useId,
 } from 'vue';
 import type { Popup } from '../../../shared/ui';
 import type { ComponentProps } from 'vue-component-type-helpers';
-import type { ContainerComponent } from '../types';
+import type { FieldPopupConfig } from '../types';
 
 /**
  * Vant Popup 组件属性类型
  *
- * @description 配置表单弹出层的属性；`container` 指定弹层内容挂载的包裹容器。
+ * @description 配置表单弹出层的宿主属性。
  *
  * @public
  */
-export type PopupProps = ComponentProps<typeof Popup> & {
-  container?: ContainerComponent;
+export type PopupProps = ComponentProps<typeof Popup>;
+
+/** 表单弹层阶段 */
+export type FormPopupPhase = 'idle' | 'open' | 'closing';
+
+/** 弹层确认时把草稿写回字段 */
+export type FormPopupConfirm = (value: any) => void;
+
+/** 打开弹层的入参：字段身份、草稿初值、弹层配置与回调 */
+export type FormPopupOpenOptions = {
+  /** 字段路径 */
+  path: string;
+  /** 打开时的草稿初值（控件侧取值） */
+  value?: any;
+  /** 本次打开的弹层配置 */
+  config?: FieldPopupConfig;
+  /** 确认写回回调 */
+  onConfirm?: FormPopupConfirm;
+  /** 关闭开始（确认或取消后、动画前）的回调 */
+  onClose?: () => void;
 };
 
 /**
- * Popup 默认属性配置
+ * 打开弹层的内部入参
  *
- * @public
+ * @internal
  */
-export const DEFAULT_POPUP_PROPS: Partial<PopupProps> = {
-  safeAreaInsetBottom: true,
-  position: 'bottom',
-  round: true,
+export type FormPopupOpenFieldOptions = FormPopupOpenOptions & {
+  /** 字段实例唯一 ID，用于同 path 多实例隔离 */
+  fieldId?: number | string;
 };
 
 /**
  * 表单弹出层管理对象
  *
- * @description 维护 Vant Popup 的显隐、当前字段、合并属性与容器标识。
+ * @description 维护弹层显隐、当前配置与草稿值。
  *
  * @public
  */
 export type FormPopup = {
-  /** Popup 组件消费的合并属性：基础属性叠加单次打开覆盖 */
-  props: PopupProps;
-  /** 打开指定路径字段的弹出层，支持传入控件侧初始值、仅本次生效的 PopupProps 和字段实例 ID */
-  open: (
-    path: string,
-    initialValue?: any,
-    customProps?: Partial<PopupProps>,
-    fieldId?: number | string
-  ) => void;
-  /** 关闭弹出层 */
-  close: () => void;
-  /** 重置 Popup 基础属性为全局默认配置并清除单次打开覆盖 */
-  resetProps: () => void;
-  /** 更新 Popup 基础属性，后续每次打开均沿用 */
-  updateProps: (props: Partial<PopupProps>) => void;
+  /** 当前有效弹层配置（只读） */
+  config: Readonly<Ref<FieldPopupConfig>>;
   /** 弹出层是否可见 */
   visible: ComputedRef<boolean>;
-  /** 当前弹出层对应的字段路径 */
-  popupFieldPath: Ref<string | undefined>;
-  /** 当前激活的字段实例唯一 ID */
-  activeFieldId: Ref<number | string | undefined>;
-  /** 当前弹出层字段的值 */
-  popupFieldValue: Ref<any | undefined>;
-  /** 唯一 DOM 容器 ID */
-  contentId: ComputedRef<string>;
-  /** 唯一 Teleport 目标选择器 */
-  teleportTo: ComputedRef<string>;
+  /** 当前弹层草稿值（只读） */
+  value: Readonly<Ref<any | undefined>>;
+  /** 打开指定路径字段的弹出层 */
+  open: (options: FormPopupOpenOptions) => void;
+  /** 确认：把草稿写回字段后关闭，并触发关闭回调 */
+  confirm: () => void;
+  /** 取消：丢弃草稿并关闭弹出层，触发关闭回调（不校验） */
+  cancel: () => void;
+  /** 静默清理：丢弃草稿并关闭弹出层，不触发写回与关闭回调，供字段卸载、切换表单等生命周期场景使用 */
+  dispose: () => void;
+  /** 更新当前打开配置；关闭后失效 */
+  updateConfig: (config: FieldPopupConfig) => void;
+  /** 更新当前弹层草稿值；仅当前打开期间生效 */
+  updateValue: (value: any) => void;
 };
 
 /**
- * 无组件上下文的独立弹层 id 兜底种子（`standalone-1`, `standalone-2`, ...）。
+ * 表单弹出层内部管理对象
  *
- * @internal 模块级可变状态，不对外暴露。
- * @remarks 仅服务不在组件 setup 内调用的命令式独立弹层场景；组件上下文内的弹层容器 id 由 useId() 派生。
+ * @internal
  */
-let fallbackPopupIdSeed = 0;
+export type FormPopupInternal = FormPopup & {
+  /** 打开指定字段实例的弹出层 */
+  _openField: (options: FormPopupOpenFieldOptions) => void;
+  /** 弹层阶段：idle / open / closing */
+  _phase: Ref<FormPopupPhase>;
+  /** 关闭动画结束后清理内容状态 */
+  _finishClose: () => void;
+  /** 当前弹出层对应的字段路径 */
+  _popupFieldPath: Ref<string | undefined>;
+  /** 当前激活的字段实例唯一 ID */
+  _activeFieldId: Ref<number | string | undefined>;
+  /** 当前弹层草稿值（可写） */
+  _value: Ref<any | undefined>;
+  /** 内容容器元素 */
+  _contentEl: Ref<HTMLElement | undefined>;
+  /** 注册内容容器元素 */
+  _setContentEl: (el: HTMLElement | undefined) => void;
+};
 
 /** 弹出层注入 key */
-export const InjectionPopupKey = Symbol('form-popup');
+export const InjectionPopupKey: InjectionKey<FormPopupInternal | undefined> =
+  Symbol('form-popup');
 
 /**
  * 表单弹出层管理 Hook
@@ -95,9 +120,10 @@ export const InjectionPopupKey = Symbol('form-popup');
  * @example
  * ```ts
  * const formPopup = useFormPopup(true)
- * formPopup.open('address', ['110000', '110100']) // 打开地址选择弹出层
- * formPopup.close()                              // 关闭
- * formPopup.updateProps({ position: 'top' })
+ * formPopup.open({ path: 'address', value: ['110000', '110100'] })
+ * formPopup.updateValue(['110000'])
+ * formPopup.dispose()
+ * formPopup.updateConfig({ position: 'top' })
  * ```
  *
  * @public
@@ -118,107 +144,129 @@ export function useFormPopup(initRoot?: boolean): FormPopup {
     );
   }
 
-  const instanceId = getCurrentInstance()
-    ? useId()
-    : `standalone-${++fallbackPopupIdSeed}`;
-  const contentId = computed(() => `pro-form-popup-content-${instanceId}`);
-  const teleportTo = computed(() => `#${contentId.value}`);
-
-  const popupFieldPath = ref<string>();
-  const activeFieldId = ref<number | string>();
-  const popupFieldValue = ref<any>();
-
-  /** 持久基础属性：默认配置与 updateProps 写入的合并结果 */
-  const baseProps = reactive<Partial<PopupProps>>({
-    ...DEFAULT_POPUP_PROPS,
-  });
-  /** 单次打开的覆盖属性：随下一次 open 重置 */
-  const openProps = reactive<Partial<PopupProps>>({});
-  /** 弹层组件消费的合并属性：openProps 覆盖 baseProps */
-  const props = reactive<Partial<PopupProps>>({
-    ...DEFAULT_POPUP_PROPS,
-  });
-
-  /** 将基础属性与单次覆盖属性同步到合并属性 */
-  function syncProps() {
-    Object.keys(props).forEach(k => {
-      if (!(k in baseProps) && !(k in openProps)) {
-        delete (props as any)[k];
-      }
-    });
-    Object.assign(props, baseProps, openProps);
+  const _phase = ref<FormPopupPhase>('idle');
+  const _popupFieldPath = ref<string>();
+  const _contentEl = ref<HTMLElement>();
+  const _activeFieldId = ref<number | string>();
+  const _value = ref<any>();
+  const value = computed<any>(() => _value.value);
+  function updateValue(next: any) {
+    if (_phase.value !== 'open') return;
+    _value.value = next;
   }
 
-  /** 重置弹层基础属性：移除非默认项并还原为 DEFAULT_POPUP_PROPS，同时清空单次打开覆盖 */
-  function resetProps() {
-    Object.keys(baseProps).forEach(k => {
-      if (!(k in DEFAULT_POPUP_PROPS)) {
-        delete (baseProps as any)[k];
-      }
-    });
-    Object.assign(baseProps, DEFAULT_POPUP_PROPS);
-    Object.keys(openProps).forEach(k => {
-      delete (openProps as any)[k];
-    });
-    syncProps();
-  }
+  /** 当前打开字段的写回与关闭回调 */
+  let confirmHandler: FormPopupConfirm | undefined;
+  let closeHandler: (() => void) | undefined;
+
+  /** 当前打开配置：open 时写入，关闭动画结束后清空 */
+  const config = shallowRef<FieldPopupConfig>({});
 
   /**
    * 打开指定路径字段的弹层
    *
-   * @description 每次打开先清空单次覆盖属性再应用 `customProps`；初值无条件写入，不沿用其他字段的取值。
+   * @description 每次打开先清空单次覆盖属性再应用配置；初值无条件写入，不沿用其他字段的取值；可同时登记写回与关闭回调。
    *
-   * @param path - 字段路径
-   * @param initialValue - 弹层初始值，取控件侧取值（已应用 valueFormatter.get）
-   * @param customProps - 本次打开的 PopupProps 覆盖项，仅对本次打开生效
-   * @param fieldId - 字段实例 ID，用于多实例隔离
+   * @param options - 字段路径、草稿初值、弹层配置与回调
    */
-  function open(
-    path: string,
-    initialValue?: any,
-    customProps?: Partial<PopupProps>,
-    fieldId?: number | string
-  ) {
-    Object.keys(openProps).forEach(k => {
-      delete (openProps as any)[k];
-    });
-    if (customProps) {
-      Object.assign(openProps, customProps);
-    }
-    syncProps();
-    popupFieldPath.value = path;
-    activeFieldId.value = fieldId;
-    // 每次打开都写入当前初值，不沿用上一字段的值
-    popupFieldValue.value = initialValue;
+  /** 打开弹层并写入字段实例标识 */
+  function _openField(options: FormPopupOpenFieldOptions) {
+    config.value = { ...(options.config ?? {}) };
+    _popupFieldPath.value = options.path;
+    _activeFieldId.value = options.fieldId;
+    _value.value = options.value;
+    confirmHandler = options.onConfirm;
+    closeHandler = options.onClose;
+    _phase.value = 'open';
   }
 
-  /** 关闭弹层并清空当前字段状态 */
-  function close() {
-    popupFieldPath.value = undefined;
-    activeFieldId.value = undefined;
-    popupFieldValue.value = undefined;
+  /** 打开指定路径字段的弹出层 */
+  function open(options: FormPopupOpenOptions) {
+    _openField(options);
   }
 
-  const visible = computed(() => !!popupFieldPath.value);
-
-  /** 写入持久基础属性，后续每次打开均沿用 */
-  function updateProps(_props: Partial<PopupProps>) {
-    Object.assign(baseProps, _props);
-    syncProps();
+  /** 注册内容容器元素 */
+  function _setContentEl(el: HTMLElement | undefined) {
+    _contentEl.value = el;
   }
 
-  const store: FormPopup = {
-    props: props as PopupProps,
+  /** 开始关闭：保留内容供关闭动画 */
+  function beginClose() {
+    if (_phase.value !== 'open') return;
+    _phase.value = 'closing';
+    confirmHandler = undefined;
+    closeHandler = undefined;
+  }
+
+  /** 清空当前弹层内容 */
+  function clearContent() {
+    _popupFieldPath.value = undefined;
+    _activeFieldId.value = undefined;
+    _value.value = undefined;
+  }
+
+  /** 关闭动画结束后清理内容状态 */
+  function _finishClose() {
+    if (_phase.value !== 'closing') return;
+    clearContent();
+    config.value = {};
+    _phase.value = 'idle';
+  }
+
+  /** 关闭弹层并清空全部状态（不触发回调） */
+  function dispose() {
+    confirmHandler = undefined;
+    closeHandler = undefined;
+    clearContent();
+    config.value = {};
+    _phase.value = 'idle';
+  }
+
+  /** 取消：丢弃草稿并关闭弹出层，触发关闭回调 */
+  function cancel() {
+    if (_phase.value !== 'open') return;
+    const onClose = closeHandler;
+    beginClose();
+    onClose?.();
+  }
+
+  /** 确认：把草稿写回字段后关闭，并触发关闭回调 */
+  function confirm() {
+    if (_phase.value !== 'open') return;
+    const onConfirm = confirmHandler;
+    const onClose = closeHandler;
+    const draft = _value.value;
+    onConfirm?.(draft);
+    beginClose();
+    onClose?.();
+  }
+
+  const visible = computed(() => _phase.value === 'open');
+
+  /** 写入持久配置，后续每次打开均沿用 */
+  function updateConfig(next: FieldPopupConfig) {
+    if (_phase.value !== 'open') return;
+    config.value = { ...config.value, ...next };
+  }
+
+  const store: FormPopupInternal = {
+    config,
     open,
-    close,
-    resetProps,
-    updateProps,
+    _openField,
+    confirm,
+    cancel,
+    dispose,
+    updateConfig,
+    updateValue,
     visible,
-    popupFieldPath,
-    activeFieldId,
-    popupFieldValue,
-    contentId,
-    teleportTo,
+    value,
+    _phase,
+    _finishClose,
+    _popupFieldPath,
+    _activeFieldId,
+    _value,
+    _contentEl,
+    _setContentEl,
   };
   if (getCurrentInstance()) {
     provide(InjectionPopupKey, store);

@@ -40,9 +40,9 @@ describe('useFields', () => {
     expect(getField('city')?.label).toBe('城市');
   });
 
-  it('FF-04b getField 父拼接路径（决策：不支持拼接）', () => {
+  it('FF-04b getField 父拼接路径不命中', () => {
     const { getField } = useFields<any>(baseFields);
-    // 决策（2026-08-21）：字段按自身 path 寻址，不支持父拼接路径；src JSDoc 示例待修正
+    // 字段按自身 path 寻址，不拼接父路径
     expect(getField('address.city')).toBeUndefined();
     // 自身 path 仍然可查
     expect(getField('city')?.label).toBe('城市');

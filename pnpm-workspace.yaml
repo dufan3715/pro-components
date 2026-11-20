@@ -4,13 +4,13 @@ packages:
   - docs/*
   - examples
   - e2e
-  - examples-next
 allowBuilds:
   core-js: true
   esbuild: true
 overrides:
   '@qin-ui/antd-vue-pro': workspace:*
   '@qin-ui/antdv-next-pro': workspace:*
+  '@qin-ui/antdv-next-mobile-pro': workspace:*
   '@qin-ui/element-plus-pro': workspace:*
   '@qin-ui/vant-pro': workspace:*
   '@qin-ui/pro-components-core': workspace:*

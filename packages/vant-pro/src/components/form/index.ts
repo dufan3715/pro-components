@@ -12,7 +12,18 @@ export {
 export { type ComponentMap, type ComponentName } from './constants';
 
 // 3. 仅导出核心表单配置 Schema 类型
-export { type Field, type Fields, type ValueFormatter } from './types';
+export {
+  type Field,
+  type Fields,
+  type ValueFormatter,
+  type DisplayFormatter,
+  type DisplayFormatterContext,
+  type DisplayRender,
+  type DisplayRenderContext,
+  type FieldPopupConfig,
+  type FieldPopupProps,
+  type FieldPopupSharedProps,
+} from './types';
 
 // 4. 仅导出核心业务 Hooks
 export {
@@ -24,6 +35,8 @@ export {
   type Form,
   type UseFields,
   type FormPopup,
+  type FormPopupConfirm,
+  type FormPopupOpenOptions,
 } from './hooks';
 
 export default ProForm;

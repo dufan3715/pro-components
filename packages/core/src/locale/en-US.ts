@@ -19,4 +19,7 @@ export default {
   // Form field placeholders
   'input.placeholder': 'Please input',
   'select.placeholder': 'Please select',
+  'field.clear': 'Clear',
+  'field.popup.confirm': 'Confirm',
+  'field.popup.cancel': 'Cancel',
 } as const;

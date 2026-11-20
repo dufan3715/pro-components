@@ -5,7 +5,6 @@ import ProForm from '../src/components/form/components/ProForm/index.vue';
 import ProComponentProvider from '../src/components/component-provider/components/index.vue';
 import { useForm } from '../src/components/form/hooks/useForm';
 import { flushPromises } from './helpers/mount';
-import { Select } from '../src/shared/ui';
 
 describe('数据行复用组件切换 (element-plus-pro)', () => {
   // ----------------------------------------------------
@@ -39,7 +38,7 @@ describe('数据行复用组件切换 (element-plus-pro)', () => {
     expect(wrapper.find('input[placeholder="旧输入占位"]').exists()).toBe(
       false
     );
-    expect(wrapper.findComponent(Select).props('placeholder')).toBe('请选择');
+    expect(wrapper.find('.el-select').text()).toContain('Select');
     expect(wrapper.find('.el-select').attributes('data-from-provider')).toBe(
       'select'
     );

@@ -40,7 +40,7 @@
  * @template T - 表格实例类型（useTable 返回值）
  *
  * @param {T} [table] - 列表表格对象，来自 useTable
- * @param {() => Promise<unknown>} [search] - 列表数据查询方法
+ * @param {() => Promise<unknown>} [search] - 列表数据查询方法；异常需在方法内部捕获，组件不吞异常
  * @param {boolean} [addIndexColumn] - 是否在首列插入序号列
  * @param {boolean} [immediateSearch] - 挂载后是否立即触发一次查询
  * @param {boolean | Partial<Control>} [control] - 是否展示尺寸与列控制按钮；显式传入 columns 时列控入口不渲染
@@ -62,7 +62,6 @@ import type {
 import { Table as ATable, TableColumn, tableProps } from '../../../shared/ui';
 import {
   computed,
-  getCurrentInstance,
   nextTick,
   onMounted,
   onUpdated,
@@ -127,7 +126,7 @@ type SearchFormConfig = Omit<SearchFormProps, 'form'> & {
 type Props = {
   /** 列表表格对象，来自 `useTable` */
   table?: T;
-  /** 列表数据查询方法 */
+  /** 列表数据查询方法；异常需在方法内部捕获，组件不吞异常 */
   search?: () => Promise<unknown>;
   /** 是否在首列插入序号列 */
   addIndexColumn?: boolean;
@@ -141,7 +140,13 @@ type Props = {
   tableContainer?: ContainerComponent | false;
   /** 表格级省略 Tooltip 配置；truthy 时全局启用 */
   ellipsisTooltip?: boolean | EllipsisTooltipConfig;
-} & /* @vue-ignore */ TableProps;
+  /** 显式列配置，优先于 table.columns */
+  columns?: TableProps['columns'];
+  /** 显式数据源，优先于 table.dataSource */
+  dataSource?: TableProps['dataSource'];
+  /** 显式分页配置，优先于 Provider 与 table.pageParam */
+  pagination?: TableProps['pagination'];
+} & /* @vue-ignore */ Omit<TableProps, 'columns' | 'dataSource' | 'pagination'>;
 
 const props = withDefaults(defineProps<Props>(), {
   table: undefined,
@@ -152,6 +157,9 @@ const props = withDefaults(defineProps<Props>(), {
   searchFormConfig: undefined,
   tableContainer: undefined,
   ellipsisTooltip: undefined,
+  columns: undefined,
+  dataSource: undefined,
+  pagination: undefined,
 });
 
 const { t } = useLocale();
@@ -309,39 +317,12 @@ const searchPage1st = () => {
   _search();
 };
 
-const instance = getCurrentInstance();
-
-/** 调用方是否显式绑定该 prop（含 kebab-case 与 v-model 写法） */
-const isBoundProp = (name: string) => {
-  const vnodeProps = instance?.vnode.props || {};
-  const kebab = name.replace(/[A-Z]/g, char => `-${char.toLowerCase()}`);
-  return (
-    name in vnodeProps ||
-    kebab in vnodeProps ||
-    `onUpdate:${name}` in vnodeProps
-  );
-};
-
-/** attrs 的驼峰视图：模板中以 kebab-case 写法的绑定键在此归一 */
 const camelAttrs = computed<Record<string, any>>(() =>
   camelizeProperties(attrs)
 );
 
-/*
- * 组件自有键取值：`Props` 中声明的键取 prop，其余宿主键取 attrs（模板 kebab-case 绑定经归一后同键）；
- * 均以调用方显式绑定为唯一来源，未绑定时不取值（留给 Provider 注入兜底）
- */
-const resolveOwnedProp = (name: string) => {
-  const attrValue = camelAttrs.value[name];
-  return isBoundProp(name)
-    ? ((props as Record<string, any>)[name] ?? attrValue)
-    : attrValue;
-};
-
-/** 调用方是否显式传入 columns（prop 或 attrs 形态，值为 undefined 时视为未指定） */
-const hasExplicitColumns = computed(
-  () => resolveOwnedProp('columns') !== undefined
-);
+/** 调用方是否显式传入 columns（值为 undefined 时视为未指定） */
+const hasExplicitColumns = computed(() => props.columns !== undefined);
 
 /*
  * 表格尺寸单一来源：本地模型（显式绑定或 SizeControl 回写）> Provider 注入；
@@ -388,9 +369,7 @@ const slotIndexRender = ({ index }: { index: number }) => getIndex(index);
 
 // 列来源优先级：显式绑定 > table 实例（useTable 创建的 columns）；显式列原样透传，不补齐 key
 const columnSource = computed<any[]>(() => {
-  return (resolveOwnedProp('columns') ??
-    toValue(props.table?.columns) ??
-    []) as any[];
+  return (props.columns ?? toValue(props.table?.columns) ?? []) as any[];
 });
 
 /* 无列源且存在默认插槽时由宿主消费插槽列，序号列改由插槽内的列组件提供 */
@@ -454,9 +433,9 @@ const computedTableProps = computed<TableProps>(() => {
   delete merged.onChange;
   // resizeColumn 回传转换列时，用户回调仍操作原始列
   const resizeColumn = merged.onResizeColumn;
-  if (typeof resizeColumn === 'function') {
+  if (resizeColumn) {
     merged.onResizeColumn = (width: number, column: any) =>
-      resizeColumn(width, resolveOriginalColumn(column));
+      callListeners(resizeColumn, width, resolveOriginalColumn(column));
   }
   merged.size = effectiveSize.value;
   merged.loading = undefined;
@@ -511,9 +490,7 @@ const {
 
 // 数据源优先级：显式绑定 > table 实例（useTable 创建的 dataSource）
 const computedDataSource = computed<RecordType[]>(() => {
-  return (
-    resolveOwnedProp('dataSource') ?? toValue(props.table?.dataSource) ?? []
-  );
+  return props.dataSource ?? toValue(props.table?.dataSource) ?? [];
 });
 
 // 列或数据变化后旧锚点失效，关闭共享 Tooltip
@@ -524,7 +501,7 @@ watch([visibleComputedColumns, computedDataSource], closeEllipsisTooltip);
  * provider 作为基础配置与 table.pageParam 合并，显式绑定的对象形态在其之上覆盖
  */
 const computedPagination = computed<PaginationProps | false>(() => {
-  const attrsPagination = resolveOwnedProp('pagination') as
+  const attrsPagination = props.pagination as
     | PaginationProps
     | false
     | undefined;

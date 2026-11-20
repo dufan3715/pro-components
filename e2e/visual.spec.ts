@@ -50,4 +50,25 @@ test.describe('视觉回归', () => {
       });
     });
   });
+
+  test('移动端弹层页面', async ({ page }, testInfo) => {
+    await test.step('打开移动端弹层 lab 并展开弹层', async () => {
+      await page.setViewportSize({ width: 390, height: 700 });
+      await page.goto('/e2e/fixtures/antdv-next-mobile-popup-lab.html');
+      await page.waitForFunction(() => (window as any).__LAB_READY__ === true);
+      await expect(page.locator('[data-lab-error]')).toHaveCount(0);
+      await page.locator('.am-form-item').filter({ hasText: '爱好' }).click();
+      await expect(page.locator('.pro-field-popup-header')).toBeVisible();
+      await testInfo.attach('弹层展开', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+
+    await test.step('对比基线截图', async () => {
+      await expect(page).toHaveScreenshot('antdv-next-mobile-popup.png', {
+        animations: 'disabled',
+      });
+    });
+  });
 });

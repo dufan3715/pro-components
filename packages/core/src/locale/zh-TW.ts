@@ -19,4 +19,7 @@ export default {
   // 表單欄位佔位符
   'input.placeholder': '請輸入',
   'select.placeholder': '請選擇',
+  'field.clear': '清除',
+  'field.popup.confirm': '確認',
+  'field.popup.cancel': '取消',
 } as const;

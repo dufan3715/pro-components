@@ -2,6 +2,7 @@ export {
   Form,
   Field,
   Button,
+  Icon,
   Popup,
   Picker,
   DatePicker,

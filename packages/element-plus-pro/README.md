@@ -217,7 +217,7 @@ ProComponentProvider 内置了一套默认属性预设，**即使不配置 `comp
 
 > `modelProp` 控制 v-model 绑定的属性名，element-plus 默认 `'modelValue'`（即 `v-model`）。`switch` 经预设同样为 `modelValue`，通常无需手动设置。
 > `date-picker` 支持按 type 子类型分别预设：`date-picker.date` / `.dates` / `.daterange` / `.datetime` / `.datetimerange` / `.week` / `.month` / `.monthrange` / `.months` / `.year` / `.yearrange` / `.years` 等。
-> `placeholder`（含范围选择器的 `startPlaceholder` / `endPlaceholder`）不在 INJECT_CONFIG 预设内，由 locale 体系提供，可在 Field 配置中显式覆盖。
+> `placeholder`（含范围选择器的 `startPlaceholder` / `endPlaceholder`）不在 INJECT_CONFIG 预设内，由 `INJECT_CONFIG._localPlaceholderKey` 声明 locale key、ProComponentProvider 解析；未使用 Provider 时不会注入，可在 Field 配置中显式覆盖。
 
 #### 与 AI 编码工具协作
 
@@ -275,7 +275,7 @@ ProComponentProvider 内置了一套默认属性预设，**即使不配置 `comp
 
 #### 数据流
 
-ProTable 不会自动请求数据，**查询由你提供的 `search` 回调驱动**。内部串联逻辑：
+ProTable 不会自动请求数据，**查询由你提供的 `search` 回调驱动**；查询异常需在 `search` 内部捕获，组件不吞异常。内部串联逻辑：
 
 ```
 点击搜索  -> 重置分页到第 1 页        -> 调用 search()

@@ -160,4 +160,54 @@ describe('component-provider 注入配置', () => {
 
     wrapper.unmount();
   });
+
+  // ----------------------------------------------------
+  // VP-PC40 [判别]: 选择类默认弹层、signature 默认内联
+  // ----------------------------------------------------
+  it('VP-PC40 [判别]: picker 系列默认 popup: true，signature 默认内联', () => {
+    for (const key of [
+      'picker',
+      'date-picker',
+      'time-picker',
+      'cascader',
+      'area',
+    ] as const) {
+      expect(INJECT_CONFIG[key].default).toMatchObject(
+        key === 'cascader' ? { popup: { showHeader: false } } : { popup: true }
+      );
+      expect(typeof INJECT_CONFIG[key].default.displayFormatter).toBe(
+        'function'
+      );
+    }
+    expect(INJECT_CONFIG.signature.default).toMatchObject({
+      popupConfirmEventName: 'onSubmit',
+      popupCancelEventName: 'onClear',
+    });
+    expect(INJECT_CONFIG['pro-field-popup'].default).toMatchObject({
+      position: 'bottom',
+      round: true,
+      safeAreaInsetBottom: true,
+    });
+  });
+  // ----------------------------------------------------
+  // VP-PC41 [判别]: 字段层默认值与弹层占位符可配置
+  // ----------------------------------------------------
+  it('VP-PC41 [判别]: Provider 类型允许字段层 placeholder 与数值边界默认值', () => {
+    const pickerDefaults: (typeof INJECT_CONFIG)['picker']['default'] = {
+      placeholder: '请选择城市',
+    };
+    expect(pickerDefaults.placeholder).toBe('请选择城市');
+    expect(INJECT_CONFIG.field.default).toMatchObject({
+      clearable: true,
+      maxlength: 100,
+    });
+    expect(INJECT_CONFIG.stepper.default).toMatchObject({
+      min: 0,
+      max: 999,
+    });
+    expect(INJECT_CONFIG.slider.default).toMatchObject({
+      min: 0,
+      max: 100,
+    });
+  });
 });

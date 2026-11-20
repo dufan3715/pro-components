@@ -5,41 +5,22 @@ import { useGroupFieldAttrs } from '../src/components/form/hooks/useGroupFieldAt
 
 describe('BaseField utils 与字段属性分组测试 (vant-pro)', () => {
   // ----------------------------------------------------
-  // VP-F14 [判别]: getInitProps 占位符映射表
+  // VP-F14 [判别]: getInitProps 透传 Provider 默认属性
   // ----------------------------------------------------
-  it('VP-F14 [判别]: getInitProps 按组件映射表兜底 placeholder，显式占位符优先且非映射组件不注入', () => {
-    const requestedKeys: string[] = [];
-    const t = (key: string) => {
-      requestedKeys.push(key);
-      return `i18n:${key}`;
-    };
+  it('VP-F14 [判别]: getInitProps 原样透传注入属性，非字符串组件不注入', () => {
+    expect(
+      getInitProps({ component: 'field' } as any, {
+        placeholder: 'Provider placeholder',
+        disabled: true,
+      })
+    ).toEqual({ placeholder: 'Provider placeholder', disabled: true });
 
-    // 映射表命中：field → input.placeholder，locale 以映射键查询
-    expect(getInitProps({ component: 'field' } as any, {}, t)).toEqual({
-      placeholder: 'i18n:input.placeholder',
+    expect(getInitProps({ component: 'stepper' } as any, { min: 1 })).toEqual({
+      min: 1,
     });
-    expect(requestedKeys).toEqual(['input.placeholder']);
 
-    // 注入属性原样透传；已显式声明占位符时不查询 locale、不覆盖
-    requestedKeys.length = 0;
     expect(
-      getInitProps(
-        { component: 'field' } as any,
-        { placeholder: '显式占位', disabled: true },
-        t
-      )
-    ).toEqual({ placeholder: '显式占位', disabled: true });
-    expect(requestedKeys).toEqual([]);
-
-    // 映射表未登记的组件：仅透传注入属性
-    expect(
-      getInitProps({ component: 'stepper' } as any, { min: 1 }, t)
-    ).toEqual({ min: 1 });
-    expect(requestedKeys).toEqual([]);
-
-    // 非字符串组件（自定义组件对象）：不注入任何默认属性
-    expect(
-      getInitProps({ component: { name: 'Custom' } } as any, { min: 1 }, t)
+      getInitProps({ component: { name: 'Custom' } } as any, { min: 1 })
     ).toEqual({});
   });
 

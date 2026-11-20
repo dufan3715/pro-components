@@ -60,7 +60,7 @@ import { ProForm, ProTable, useForm, useTable } from '@qin-ui/antdv-next-pro';
 > `modelProp` 控制 v-model 绑定名，默认 `'value'`->`v-model:value`。
 > `date-picker` 支持按 picker 子类型分别预设：`date-picker.date` / `.week` / `.month` / `.year` / `.quarter`，默认值同上；预设 key 在 setup 期定型，运行期变更 `picker` 不会切换预设。
 > `input-search` / `input-otp` / `checkbox-group` / `radio-group` / `slider` / `tree-select` / `transfer` 无预设（`{}`）。
-> **占位符由 locale 兜底**：未显式设置 `placeholder` 时按组件类型自动生成（input 类 -> `input.placeholder`，select/cascader/auto-complete 类 -> `select.placeholder`），语言随宿主组件库自动切换。
+> **占位符由 Provider 解析 `_localPlaceholderKey`**：INJECT_CONFIG 只保存 locale key；使用 ProComponentProvider 且未显式设置 `placeholder` 时按组件类型生成（input 类 -> `input.placeholder`，select/cascader/auto-complete 类 -> `select.placeholder`），语言随宿主组件库自动切换。
 
 ### 项目级覆盖层（写码前必查，实时生效）
 

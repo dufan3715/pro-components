@@ -1,5 +1,79 @@
 # @qin-ui/vant-pro
 
+## 2.0.0
+
+### Major Changes
+
+- **字段弹层统一操作栏**
+  - `popup` 字段的共享弹层新增「取消 · 标题 · 确定」操作栏：确认写回草稿、取消按钮或遮罩关闭丢弃；`FieldPopupConfig` 支持 `showHeader` / `title` / `confirmText` / `cancelText` / `footer` / `clearIcon`，并可继续透传 Vant Popup 属性
+  - `picker` / `date-picker` / `time-picker` / `area` 保留宿主控件自带 toolbar，不再默认关闭
+  - 新增 `displayRender(ctx)` 自定义展示区：在 VanField `#input` 插槽内渲染任意组件内容，上下文提供 `value` / `text` / `hasValue` / `disabled` / `clearable` / `open` / `clear`
+  - 新增 `componentVars['pro-field-popup']` 全局默认通道（`footer` 除外，头部语义键可配置）
+  - `form.formPopup` 内部按 `idle` / `open` / `closing` 管理；关闭期间保留内容，宿主关闭动画结束后清理，删除 `rendered*` 快照
+  - `form.formPopup` 新增 `confirm()` / `cancel()` 与 `config`，`open` 支持选项对象形态 `open({ path, value, config, onConfirm, onClose })`
+
+  ### 默认值
+  - `picker` / `date-picker` / `time-picker` / `cascader` / `area` 默认 `popup: true`，默认以单元格 + 共享弹层呈现，`popup: false` 可恢复内联；`signature` 默认内联，显式 `popup` 时由 Signature 自带 submit/clear 经声明式事件映射自动写回/取消
+  - `pro-form` 默认 `validateFirst: true`，每个字段只校验到第一条错误
+  - `pro-field-popup` 默认补 `closeOnClickOverlay: true`，点击遮罩按取消处理
+  - `pro-field-popup` 默认值补齐 `position` / `round` / `safeAreaInsetBottom`，与 FieldPopup 兜底一致
+
+  ### 修复
+  - `cascader` 默认通过 `popup.showHeader: false` 隐藏共享弹层头部，保留 Vant Cascader 自带 header（标题由 locale 兜底）；`picker` / `date-picker` / `time-picker` / `area` 默认 `showToolbar: false`，使用字段弹层操作栏
+  - 默认 `displayFormatter` 移入 `INJECT_CONFIG` 各组件 `default`：date/time 连接，picker/cascader/area 取 label；可通过 `ProComponentProvider` 的 `componentVars` 覆盖，formatter 新增 `(value, { component, attrs })` 上下文
+  - 弹层展示区改用非表单元素；`displayRender` 外层改为可键盘触发的 `div[role=button]`，避免嵌套交互控件
+  - 弹层普通展示分支补齐清空入口，`clearable` 在普通与 `displayRender` 两种展示模式下均生效
+  - Cascader 的 `finish` / `close` 事件名改由 Provider 组件配置 `popupConfirmEventName` / `popupCancelEventName` 声明，删除 BaseField 组件名特例。
+  - Vant 移除原生元素回退：未注册字符串组件不再按原生元素绑定，仅告警并跳过渲染。
+  - 弹层简单展示统一走 `FieldDisplay`，删除 BaseField 内联展示与清空结构。
+  - 新增 `popup.clearIcon` 与 Provider `componentVars['pro-field-popup'].clearIcon`，仅替换弹层触发区清空按钮内容，保留按钮语义与清空事件。
+  - Provider `field.clearable` 默认 `true`（显式 false 可关闭），作为所有字段的外层默认。
+  - 删除 `_contentId` / `_teleportTo` / `useId` 容器选择器链路，Teleport 直接以内容容器元素为目标；不再渲染 `pro-form-popup-content-*` DOM id。
+  - 公开 `value` 为只读草稿，`updateValue()` 写入并立即驱动弹层控件；`popupFieldPath` / `activeFieldId` / `phase` / `finishClose` / `content*` 等内部成员改为 `_` 前缀并移出公开类型；关闭期间保留内容状态，宿主关闭动画结束后由外壳内部清理，删除 `rendered*` 快照
+  - 过滤 Provider 的 `showHeader` / `title` / `confirmText` / `cancelText` / `footer` 语义键，避免作为宿主 Popup 属性透传
+  - 修正弹层属性层序：字段级 `popup` 配置 > Provider 默认值；`updateConfig` 只修改当前打开配置
+  - 对齐两包弹层行为：`confirm()` 先提交草稿再清状态；弹层初值做深拷贝，取消不保留原地修改；弹层打开期间点击其他字段不再替换当前弹层
+  - 关闭动画期间保留渲染态字段值与标题/footer 配置，Picker 草稿与标题不再在退出动画中闪断
+  - 弹层打开时 `field.getComponentRef()` 返回真实控件；关闭/卸载后返回 `undefined`，内联模式返回字段控件
+  - 弹层操作栏文案统一走 ProLocale（`field.popup.confirm/cancel`），支持 Provider `locale` 覆盖（新增 `field.popup.confirm` / `field.popup.cancel`），跟随宿主 Vant 语言并支持 Provider 覆盖
+  - 弹层校验改为使用原始字段值，`displayFormatter` 只影响展示文本
+  - 弹层校验改为确认写回后只执行 `onChange` 规则；未声明 trigger 视为 onChange；取消/遮罩不校验，显式 onBlur 不执行
+  - 构建产物自动引入弹层外壳样式（`es/vant-pro.css`），修复文档/消费方弹层头部样式丢失
+  - 关闭动画期间保留弹层内容，避免退出动画中内容被提前卸载造成的跳变
+    **已知限制**
+  - 数组/对象弹层字段绑定原始值会在开发环境触发 Vant `Field.modelValue` 的 prop 类型警告，不影响校验与生产构建
+
+  **Breaking Notes**
+  - `open` 的 `commit` / `closed` 回调重命名为 `onConfirm` / `onClose`；`FormPopupCommit` 类型改为 `FormPopupConfirm`
+  - 公开 `open` 删除 `fieldId`；字段实例隔离改由内部 `openField` 承担
+  - 删除 `form.formPopup.props` 配置面；`config` 统一为完整 `FieldPopupConfig`（宿主 Popup 属性 + 语义属性）
+  - `form.formPopup.updateProps()` 重命名为 `updateConfig()`（仅当前打开）；`resetProps()` 删除
+  - `form.formPopup.popupFieldValue` 改为只读 `value`；写入改用 `updateValue(value)`
+  - `form.formPopup.open()` 删除位置参数形态，只保留 `open(options)`（宿主 Popup 属性 + `showHeader` / `title` / `confirmText` / `cancelText` / `footer` / `clearIcon` 语义配置）；删除独立 `props` 配置面
+  - 选择类字段（`picker` / `date-picker` / `time-picker` / `cascader` / `area`）默认改为 `popup: true`；依赖内联控件（如直接渲染 Picker 滚轮）的项目需显式设置 `popup: false`
+  - `signature` 默认内联；显式 `popup: true` 时由 Signature 自带 submit/clear 经声明式事件映射自动写回/取消
+  - 移除 `form.formPopup.close()`，改用 `dispose()`：静默清理状态，不触发写回与关闭回调；需要“用户取消”语义请调用 `cancel()`（丢弃草稿，不校验）
+  - 弹层字段默认隐藏宿主控件 toolbar；`picker` / `date-picker` / `time-picker` / `area` 使用字段弹层操作栏，`cascader` 使用宿主 header；通过 `showHeader` / `title` / `confirmText` / `cancelText` 定制
+  - `popup` 的对象配置类型由 `Partial<PopupProps>` 调整为 `FieldPopupConfig`；原 Popup 属性仍可透传，`show` 由框架管理
+
+### Patch Changes
+
+- - FieldClear 默认内容由文本 `×` 改为各宿主清空图标：Vant 使用 `van-icon name="clear"`，移动端使用 `@antdv-next/icons` 的 `CloseCircleFilled`；
+  - `popup.clearIcon` / Provider `clearIcon` 仍可完全替换默认图标。
+- 修复 area 默认展示：标量区划 code 现在解析完整省 / 市 / 区县路径，不再只展示最后一级名称；单元素数组同样按完整路径展示。
+- - 共享弹层头部隐藏时，Vant 弹层根节点补充 `aria-label`，保留可访问名称；
+  - `FieldPopupConfig` 不再从类型上剔除未被框架管理的 `container`；
+  - 移除 Vant `area` 无意义的 `showToolbar` 默认值；
+  - demo 文档二级标题层级统一，避免 h1 直接跳 h3。
+- - Provider 组件级默认值支持字段层 `placeholder` / `clearable` / `maxlength`，`picker` 等弹层组件的类型提示不再报错；
+  - popup 选择类组件的占位符与 cascader 标题通过 `_localPlaceholderKey` / `_localTitleKey` 由 ProComponentProvider 解析（未使用 Provider 时不注入）；
+  - `cascader` 默认使用宿主 header（标题由 locale 兜底）并隐藏共享弹层头部；
+  - 补充 Provider 默认值：`field` 增加 `maxlength: 100`（仅输入类字段，弹层触发字段不传），`stepper` 增加 `min: 0` / `max: 999`，`slider` 增加 `min: 0` / `max: 100`。
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @qin-ui/pro-components-core@2.2.2
+
 ## 1.3.8
 
 ### Patch Changes

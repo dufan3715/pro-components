@@ -1,56 +1,21 @@
 import type { Field } from '../../../types';
 
-type LocaleT = (
-  key: string,
-  params?: Record<string, string | number>
-) => string;
-
-/** 组件的占位符对应的 locale key */
-const PLACEHOLDER_KEYS: Record<string, string> = {
-  input: 'input.placeholder',
-  textarea: 'input.placeholder',
-  'input-password': 'input.placeholder',
-  'input-number': 'input.placeholder',
-  select: 'select.placeholder',
-  cascader: 'select.placeholder',
-  'auto-complete': 'select.placeholder',
-};
-
-/** 根据组件 key 兜底生成 locale 占位符；已显式设置占位符（componentVars 或字段属性）时不兜底 */
-const getPlaceholderProps = (
-  key: string,
-  injectProps: Record<string, any>,
-  t: LocaleT
-): Record<string, string> => {
-  const placeholderKey = PLACEHOLDER_KEYS[key];
-  if (!placeholderKey || injectProps.placeholder !== undefined) return {};
-  return { placeholder: t(placeholderKey) };
-};
-
 /**
  * 解析字段的 Provider 默认属性
  *
- * @description 仅字符串组件名取注入值；占位符兜底按基础组件名查表，未登记占位符的组件不产生 `placeholder`；
- * 注入的默认值已含占位符时不再兜底。
+ * @description 仅字符串组件名取注入值；组件对象无注入配置，返回空对象。
  *
  * @param field - 字段配置项
  * @param injectProps - 该组件名对应的 Provider 注入默认值
- * @param t - 翻译函数，用于兜底占位符文案
- * @returns 合并占位符兜底后的初始属性
+ * @returns 初始属性
  */
 export const getInitProps = (
   field: Field,
-  injectProps: Record<string, any>,
-  t: LocaleT
+  injectProps: Record<string, any> = {}
 ): Record<string, any> => {
+  const { _localPlaceholderKey, _localTitleKey, ...props } = injectProps;
   const { component } = field as any;
-  if (typeof component === 'string') {
-    return {
-      ...injectProps,
-      ...getPlaceholderProps(component, injectProps, t),
-    };
-  }
-  return {};
+  return typeof component === 'string' ? props : {};
 };
 
 /** 已告警过的未知组件名（模块级去重集合） */

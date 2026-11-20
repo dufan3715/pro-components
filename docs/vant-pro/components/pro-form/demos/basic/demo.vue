@@ -46,14 +46,12 @@ const form = useForm<FormData>({}, [
     label: '出生日期',
     path: 'birthday',
     component: 'date-picker',
-    popup: true,
     placeholder: '请选择出生日期',
   },
   {
     label: '学历',
     path: 'education',
     component: 'picker',
-    popup: true,
     placeholder: '请选择学历',
     columns: [
       { text: '高中', value: 'high_school' },

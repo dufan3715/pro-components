@@ -13,9 +13,6 @@ const config = {
   'pro-form': {
     inputAlign: 'center', // 统一设置表单控件内容居中对齐
   },
-  field: {
-    clearable: true, // 统一让输入框带有清空按钮
-  },
 };
 
 const cityColumns = [
@@ -28,7 +25,6 @@ const form = useForm({}, [
     component: 'picker',
     label: '选择城市',
     path: 'city',
-    popup: true,
     columns: cityColumns,
     // 输入框展示选中项的 text，而不是存储值
     displayFormatter: (val?: string[]) =>

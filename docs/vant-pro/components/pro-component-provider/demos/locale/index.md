@@ -22,7 +22,9 @@ import Demo from './demo.vue'
 
 <br />
 
-<Demo />
+<div class="vp-raw">
+  <Demo />
+</div>
 
 ### 代码实现
 

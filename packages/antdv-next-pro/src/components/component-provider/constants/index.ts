@@ -57,7 +57,11 @@ export const INJECT_CONFIG: {
   // field
   input: {
     injectionKey: Symbol(''),
-    default: { maxlength: 100, allowClear: true },
+    default: {
+      maxlength: 100,
+      allowClear: true,
+      _localPlaceholderKey: 'input.placeholder',
+    },
   },
   textarea: {
     injectionKey: Symbol(''),
@@ -66,11 +70,16 @@ export const INJECT_CONFIG: {
       autoSize: { minRows: 3, maxRows: 6 },
       showCount: true,
       allowClear: true,
+      _localPlaceholderKey: 'input.placeholder',
     },
   },
   'input-password': {
     injectionKey: Symbol(''),
-    default: { maxlength: 100, allowClear: true },
+    default: {
+      maxlength: 100,
+      allowClear: true,
+      _localPlaceholderKey: 'input.placeholder',
+    },
   },
   'input-search': {
     injectionKey: Symbol(''),
@@ -91,15 +100,27 @@ export const INJECT_CONFIG: {
   },
   'auto-complete': {
     injectionKey: Symbol(''),
-    default: { allowClear: true, getPopupContainer },
+    default: {
+      allowClear: true,
+      getPopupContainer,
+      _localPlaceholderKey: 'select.placeholder',
+    },
   },
   select: {
     injectionKey: Symbol(''),
-    default: { allowClear: true, getPopupContainer },
+    default: {
+      allowClear: true,
+      getPopupContainer,
+      _localPlaceholderKey: 'select.placeholder',
+    },
   },
   cascader: {
     injectionKey: Symbol(''),
-    default: { allowClear: true, getPopupContainer },
+    default: {
+      allowClear: true,
+      getPopupContainer,
+      _localPlaceholderKey: 'select.placeholder',
+    },
   },
   'date-picker': {
     injectionKey: Symbol(''),

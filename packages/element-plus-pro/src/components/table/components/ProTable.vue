@@ -40,7 +40,7 @@
  * @template T - 表格实例类型（useTable 返回值）
  *
  * @param {T} [table] - 列表表格对象，来自 useTable
- * @param {() => Promise<unknown>} [search] - 列表数据查询方法
+ * @param {() => Promise<unknown>} [search] - 列表数据查询方法；异常需在方法内部捕获，组件不吞异常
  * @param {boolean} [addIndexColumn] - 是否在首列插入序号列
  * @param {boolean} [immediateSearch] - 挂载后是否立即触发一次查询
  * @param {boolean | Partial<Control>} [control] - 是否展示尺寸与列控制按钮；显式传入 columns 时列控入口不渲染
@@ -135,7 +135,7 @@ type RecordType = ReturnTableRecord<T>;
 type Props = {
   /** 列表表格对象，来自 useTable */
   table?: T;
-  /** 列表数据查询方法 */
+  /** 列表数据查询方法；异常需在方法内部捕获，组件不吞异常 */
   search?: () => Promise<unknown>;
   /** 是否在首列插入序号列 */
   addIndexColumn?: boolean;

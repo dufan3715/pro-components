@@ -40,8 +40,119 @@ export type ValueFormatter =
   | { (val: any, oldVal?: any): any }
   | { get?: (val: any) => any; set?: (val: any, oldVal?: any) => any };
 
-/** 展示值格式化函数：将字段值转换为只读展示文本 */
-export type DisplayFormatter = (val: any) => string;
+/** 展示值格式化上下文 */
+export type DisplayFormatterContext = {
+  /** 字段组件名 */
+  component?: string;
+  /** 已合并的字段属性 */
+  attrs: Record<string, any>;
+};
+
+/** 展示值格式化函数：将字段值转换为只读展示文本；返回 undefined 时回退原始值 */
+export type DisplayFormatter = (
+  val: any,
+  context?: DisplayFormatterContext
+) => string | undefined;
+
+/**
+ * 自定义展示区渲染上下文
+ *
+ * @description 传入 `displayRender` 的组件或渲染函数接收的上下文。
+ *
+ * @public
+ */
+export type DisplayRenderContext = {
+  /** 字段值（控件侧，已应用 valueFormatter.get） */
+  value: any;
+  /** displayFormatter 结果，可作为自定义内容的兜底文本 */
+  text: string;
+  /** 字段是否有值 */
+  hasValue: boolean;
+  /** 是否禁用 */
+  disabled: boolean;
+  /** 是否允许清空 */
+  clearable: boolean;
+  /** 打开弹层 */
+  open: () => void;
+  /** 清空字段值 */
+  clear: () => void;
+};
+
+/** 自定义展示区渲染器：组件、函数式组件或渲染函数 */
+export type DisplayRender =
+  | SlotComponentType
+  | ((context: DisplayRenderContext) => any);
+
+/**
+ * FieldPopup 语义配置键：仅由弹层外壳消费，不作为宿主 Popup 属性下发
+ */
+export const FIELD_POPUP_SEMANTIC_KEYS = [
+  'showHeader',
+  'title',
+  'confirmText',
+  'cancelText',
+  'footer',
+] as const satisfies readonly (keyof FieldPopupSharedProps)[];
+
+/**
+ * 字段弹层契约：两包同构的语义属性
+ *
+ * @public
+ */
+export type FieldPopupSharedProps = {
+  /** 是否渲染头部操作栏，默认 `true`；picker/date-picker/time-picker/area 默认关闭宿主 toolbar，设为 `false` 时需显式 `showToolbar: true`，否则弹层无确认入口 */
+  showHeader?: boolean;
+  /** 弹层标题，未指定时取字段 `label` */
+  title?: SlotComponentType;
+  /** 确认按钮内容，未指定时跟随宿主语言包 / Provider locale */
+  confirmText?: SlotComponentType;
+  /** 取消按钮内容，未指定时跟随宿主语言包 / Provider locale */
+  cancelText?: SlotComponentType;
+  /** 弹层底部的自定义区域 */
+  footer?: SlotComponentType;
+};
+
+type AssertTrue<T extends true> = T;
+
+/**
+ * 语义 key 覆盖断言
+ *
+ * @description 运行时常量必须覆盖 `FieldPopupSharedProps` 的全部键，避免新增语义键漏配。
+ * @internal
+ */
+export type _FieldPopupSemanticKeysCovered = AssertTrue<
+  Exclude<
+    keyof FieldPopupSharedProps,
+    (typeof FIELD_POPUP_SEMANTIC_KEYS)[number]
+  > extends never
+    ? true
+    : false
+>;
+
+/** 字段弹层组件属性：语义契约 + 受控显隐 */
+export type FieldPopupProps = FieldPopupSharedProps & {
+  /** 是否打开 */
+  open?: boolean;
+};
+
+/**
+ * 弹层字段配置
+ *
+ * @description 语义契约之外透传宿主 Popup 属性（`position` / `closeOnClickOverlay` / `teleport` 等）；
+ * `show` 由框架管理，不接受外部指定。
+ *
+ * @public
+ */
+export type FieldPopupConfig = FieldPopupSharedProps &
+  Partial<Omit<PopupProps, 'show'>> & {
+    /** 弹层触发区清空按钮内容；仅 popup 模式生效 */
+    clearIcon?: SlotComponentType;
+  };
+
+/**
+ * FieldPopup 触发区专用配置键：不作为宿主 Popup 属性下发
+ */
+export const FIELD_POPUP_TRIGGER_KEYS = ['clearIcon'] as const;
 
 /**
  * 自定义组件
@@ -122,6 +233,7 @@ type BaseWithFields<D extends Data = Data> = BaseCommon<D> & {
   fieldClass?: never;
   valueFormatter?: never;
   displayFormatter?: never;
+  displayRender?: never;
   modelProp?: never;
   popup?: never;
 };
@@ -142,10 +254,12 @@ type BaseWithoutFields<D extends Data = Data> = BaseCommon<D> & {
   valueFormatter?: ValueFormatter;
   /** Popup 展现形式下，将字段值转换为只读展示文字 */
   displayFormatter?: DisplayFormatter;
+  /** 自定义展示区：传入后替换默认只读展示，可渲染任意组件内容 */
+  displayRender?: DisplayRender;
   /** 组件 v-model 双向绑定更新属性名，默认 `modelValue` */
   modelProp?: string;
-  /** 是否通过 Popup 弹窗展示该组件；为 true 或传递 PopupProps 配置对象时开启 */
-  popup?: boolean | Partial<PopupProps>;
+  /** 是否通过 Popup 弹窗展示该组件；为 true 或传递弹层配置对象时开启 */
+  popup?: boolean | FieldPopupConfig;
 };
 
 /** 基础公共字段类型：含嵌套 fields 的容器字段，或无嵌套字段的控件字段 */
@@ -169,6 +283,7 @@ export type FieldTypeMap<D extends Data = Data> = {
 /** 不支持 Ref / ComputedRef 包装的属性名 */
 type NotSupportedRefOrGetterProps =
   | 'component'
+  | 'displayRender'
   | 'fieldContainer'
   | 'componentContainer'
   | 'valueFormatter'

@@ -1,0 +1,44 @@
+/*
+ * demo 页以 .demo-scroll 包裹演示组件；
+ * 移动端视口下保持桌面端内容宽度并横向滚动，桌面端不生效。
+ */
+@media (max-width: 767px) {
+  .vp-doc .demo-scroll {
+    padding: 8px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .VPDoc.has-aside .vp-doc .demo-scroll > * {
+    min-width: 688px;
+  }
+
+  .VPDoc:not(.has-aside) .vp-doc .demo-scroll > * {
+    min-width: 1040px;
+  }
+}
+
+/*
+ * 移动端文档演示容器：按 375 设计稿宽度展示，避免移动组件在桌面文档中铺满。
+ * 弹层 / 抽屉仍按视口全屏展示，不受该容器裁剪。
+ */
+.mobile-demo-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 390px;
+  margin: 20px auto;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--vp-c-bg);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+  box-shadow: var(--vp-shadow-2);
+}
+
+@media (max-width: 767px) {
+  .mobile-demo-frame {
+    padding: 12px;
+    border-radius: 12px;
+  }
+}

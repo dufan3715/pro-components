@@ -39,7 +39,7 @@ import type { ComponentVars } from '../types';
 import { computed, inject, provide, toValue, type InjectionKey } from 'vue';
 import { getObject, mergeComponentVars, omit } from '../../../shared/core';
 import type { ComponentName } from '../../form/constants';
-import { LOCALE_INJECT_KEY, type ProLocale } from '../../../locale';
+import { LOCALE_INJECT_KEY, useLocale, type ProLocale } from '../../../locale';
 
 type ComponentMap = Partial<Record<ComponentName, any>>;
 
@@ -76,6 +76,28 @@ const props = withDefaults(defineProps<Props>(), {
   locale: undefined,
 });
 
+const { t } = useLocale();
+const translate = (key: string) =>
+  (props.locale as Record<string, string> | undefined)?.[key] ?? t(key);
+
+/** 解析 INJECT_CONFIG 中的本地化 meta key */
+const resolveLocalizedDefaults = (defaults: Record<string, any>) => {
+  const { _localPlaceholderKey, _localTitleKey, ...rest } = defaults;
+  if (
+    typeof _localPlaceholderKey === 'string' &&
+    rest.placeholder === undefined
+  ) {
+    rest.placeholder = translate(_localPlaceholderKey);
+  } else if (Array.isArray(_localPlaceholderKey)) {
+    rest.startPlaceholder ??= translate(_localPlaceholderKey[0]);
+    rest.endPlaceholder ??= translate(_localPlaceholderKey[1]);
+  }
+  if (_localTitleKey && rest.title === undefined) {
+    rest.title = translate(_localTitleKey);
+  }
+  return rest;
+};
+
 /*
  * 遍历 componentVars 的每个 key，读取祖先注入值与本层配置合并后向下 provide
  * 合并顺序为内置默认值 → 祖先注入值 → 本层 componentVars，剔除该注入项的不可注入键
@@ -94,7 +116,7 @@ const props = withDefaults(defineProps<Props>(), {
       computed(() =>
         omit(
           {
-            ...config.default,
+            ...resolveLocalizedDefaults(config.default as Record<string, any>),
             ...(toValue(parentConfig) || {}),
             ...getObject(props.componentVars?.[key as keyof ComponentVars]),
           },

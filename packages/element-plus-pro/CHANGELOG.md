@@ -1,5 +1,29 @@
 # @qin-ui/element-plus-pro
 
+## 1.5.0
+
+### Minor Changes
+
+- - 占位符默认值改为 `INJECT_CONFIG._localPlaceholderKey` 声明、ProComponentProvider 解析；
+  - 未使用 ProComponentProvider 时不再自动注入 placeholder / 范围占位符；
+  - Provider `locale` 与宿主语言切换仍会实时更新默认占位符。
+
+### Patch Changes
+
+- - element-plus-pro：`select` / `cascader` / `tree-select` 使用宿主 locale 默认 placeholder，不再由 Provider 注入 `select.placeholder`；
+  - antdv-next-mobile-pro：`input-search` / `select` / `cascader` / `picker` / `date-picker` 使用宿主 locale 默认 placeholder；`input-number` 保留 Provider 默认占位符。
+- - `useFormRef.setFormRef` 类型接受 `null` / `undefined` 并归一为空引用；
+  - antd-vue-pro 列控同步过滤 `type: 'index'` 列，BaseFormItem 补充 `path` DOM 属性边界说明；
+  - element-plus-pro 移除未使用的 `localePacks` re-export。
+- - `useSearchFormExpand` 仅在组件 setup 内建立观察与测量，并补充 DOM 渲染约定边界说明；
+  - antd-vue-pro `resizeColumn` 监听器支持数组形态，逐一回放并统一还原原始列；
+  - element-plus-pro 列控写回保留原始列 key，括号路径 key 可正确命中 `setColumn`；
+  - 移除 antdv-next-mobile-pro FieldDisplay 中与 FieldClear 冲突的死样式。
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @qin-ui/pro-components-core@2.2.2
+
 ## 1.4.7
 
 ### Patch Changes

@@ -1,13 +1,18 @@
 import { createApp, nextTick, type Component } from 'vue';
 
 /** E2E lab 支持的宿主组件库 */
-export type Lib = 'antd' | 'antdv-next' | 'element' | 'vant';
+export type Lib =
+  | 'antd'
+  | 'antdv-next'
+  | 'element'
+  | 'vant'
+  | 'antdv-next-mobile';
 
 /** 桌面端组件库 */
 export const DESKTOP_LIBS: readonly Lib[] = ['antd', 'antdv-next', 'element'];
 
 /** 移动端组件库 */
-export const MOBILE_LIBS: readonly Lib[] = ['vant'];
+export const MOBILE_LIBS: readonly Lib[] = ['vant', 'antdv-next-mobile'];
 
 /** 全量组件库 */
 export const ALL_LIBS: readonly Lib[] = [...DESKTOP_LIBS, ...MOBILE_LIBS];
@@ -50,6 +55,10 @@ export const loadProPackage = async (lib: Lib): Promise<any> => {
   if (lib === 'element') {
     await import('element-plus/dist/index.css');
     return import('../../packages/element-plus-pro/src');
+  }
+  if (lib === 'antdv-next-mobile') {
+    await import('@antdv-next/mobile/style.css');
+    return import('../../packages/antdv-next-mobile-pro/src');
   }
   await import('vant/lib/index.css');
   return import('../../packages/vant-pro/src');

@@ -14,7 +14,8 @@ packages/
 ├── antd-vue-pro          # Ant Design Vue 4.x 适配层
 ├── antdv-next-pro        # Ant Design Vue Next 适配层
 ├── element-plus-pro      # Element Plus 2.x 适配层
-└── vant-pro              # Vant 4.x 移动端适配层
+├── vant-pro              # Vant 4.x 移动端适配层
+└── antdv-next-mobile-pro # Ant Design Vue Mobile 移动端适配层
 ```
 
 ### 1.1 分层职责边界
@@ -23,6 +24,7 @@ packages/
    - 承载 `useForm`、`useFields`、`useFormData`、`useFormRef`、`useTable`、`useSearchFormExpand` 等纯逻辑 Hook；
    - 承载 `get`、`set`、`toPath`、`normalizePathKey`、`createFormProxy`、`cloneDeep`、`pick` 等核心算法与工具；
    - **严禁**在 core 中引入任何第三方组件库（如 antd、element-plus、vant）或 DOM 操作强耦合（除通用的 Observer/scrollHeight 跨平台抽象外）。
+   - `useSearchFormExpand` 允许依赖宿主表单行 `*-form-item` 类名与 `[path]` 属性作为跨包测量契约；变更宿主 DOM 约定需同步该 Hook。
 2. **UI 适配层 (`*-pro`)**：
    - 负责与宿主 UI 库的基础组件对接与布局编排（如 `ProForm`、`ProTable`、`BaseField`、`BaseFormItem`、`SearchForm` 等）；
    - 负责处理不同 UI 库在 Props、Slots、Events、样式层级上的语法差异。
@@ -42,7 +44,29 @@ packages/
 - **严禁在源码注释中记录改动过程**：诸如“从 X 改为 Y”、“修复了 Z 缺陷”、“解决 5.8 痛点”、“随 T29 下沉”等改动历史属于 Git Commit Message 与 Changeset 的职责，严禁残留在源码注释中；
 - 示例：✅ `// 初始展开状态与 expand 配置对齐（默认折叠）`；⛔ `// 初始展开状态与 expand 配置对齐：避免首帧按展开渲染、测量完成后收缩的状态偏差`。
 
-### 2.2 格式与 JSDoc 规范
+### 2.2 同构命名词表
+
+以下名称在五个 UI 包中保持同构，不作为公开 API 重命名；新增组件/Hook 应沿用同一语义：
+
+| 名称                                         | 职责                                               |
+| :------------------------------------------- | :------------------------------------------------- |
+| `BaseField`                                  | 字段渲染引擎：解析组件、绑定值、合并属性、渲染控件 |
+| `BaseFormItem`                               | 字段行包装：连接宿主 FormItem 与字段控件           |
+| `BaseFormItems`                              | 字段列表：遍历 fields、分组并渲染字段行            |
+| `ContainerFragment`                          | 动态容器：承载字段容器 / Teleport / 组件包装       |
+| `SlotComponent`                              | 槽内容渲染器：将插槽配置渲染为组件或函数式内容     |
+| `ProForm`                                    | 表单编排组件                                       |
+| `useGroupFieldAttrs`                         | 字段配置拆分为渲染分组                             |
+| `useGroupedField`                            | 单字段配置拆分为渲染分组                           |
+| `FieldPopup` / `FieldDisplay` / `FieldClear` | 移动端弹层外壳 / 展示触发区 / 清空按钮             |
+
+命名约束：
+
+- 共享组件与 Hook 的改名必须五个包同步，禁止只改 vant/mobile；
+- 公开 API 名称（`FormPopup`、`value`、`updateValue`、`onConfirm`、`onClose`）保持稳定；
+- 局部实现变量使用语义名，明显拼写错误（如 `popupAble`）应直接修正，无需兼容别名。
+
+### 2.3 格式与 JSDoc 规范
 
 1. **行内注释**：
    - 仅用于解释非显而易见的局部逻辑，使用 `//` 且保持在 1 行为限，置于被说明代码上方；
@@ -54,7 +78,7 @@ packages/
    - “首行摘要”必须是**自由文本**（不得以 `@` 开头）：首行若只有标签（如 `/** @description … */`），编辑器悬浮主体为空、消费方取不到文档；
    - 存在降级机制或适用范围限制的 API，必须在 JSDoc 中以行为陈述方式标明边界（如“未提供时回退模块级兜底种子”、“仅在组件 setup 内调用时生效”），不阐述取舍动机。
 3. **同构组件文案一致性**：
-   - 四包中同构组件与 Hook（如 `ProForm`、`SearchForm`、`BaseField`）的注释文案与结构必须保持一致；
+   - 五个 UI 适配包中同构组件与 Hook（如 `ProForm`、`SearchForm`、`BaseField`）的注释文案与结构必须保持一致；
 4. **配置项命名规范**：
    - `componentVars` / `componentMap` 等配置在注释示例中统一使用驼峰形式（如 `:componentVars="..."`）。
 
@@ -81,24 +105,24 @@ packages/
 ### 3.3 表格与分页数据流 (`useTable`)
 
 - **分页白名单保护**：`setPageParam` 严格使用 `pageParamProperty` 进行白名单浅拷贝赋值，防止未知字段污染；
-- **重置语义**：`resetQueryParams` 会将 `pageParam` 与 `searchParam` 同时重置回初始化传入的深拷贝副本；
-- **列索引与响应式**：`normalizeColumn` 确保每个列具备唯一 `key`，`setColumn` 维护列属性合并与替换。
+- **重置语义**：`resetQueryParams` 对 `pageParam` 按初始化深拷贝快照合并写（仅恢复快照中存在的键，运行期新增分页键保留），对 `searchParam` 按初始化深拷贝快照批量覆盖；
+- **列索引与响应式**：`normalizeColumn` 确保每个列具备唯一 `key`，`setColumn` 维护列属性合并与替换；读取 `columns` ref 时幂等补齐缺失 `key`（`__col_N`），首次读取分配、后续读取保持稳定。
 
 ### 3.4 高性能路径算法 (`shared/path.ts`)
 
 - **收窄语法**：仅支持点分（`a.b`）、数字段（`list.0`）、简单括号（`a[0]`），不为 lodash 复杂边界付费；
-- **告警与兜底**：非法语法在开发环境输出带去重保护的 `console.warn`；
+- **告警与兜底**：非法语法输出带去重保护的 `console.warn`；该告警属于异常路径诊断，运行时始终输出，不按构建环境裁剪；
 - **响应式安全**：`set` 遇到相同值（SameValueZero，对齐 lodash `assignValue` 的同值判定，`0` 与 `-0` 视为相同值）时跳过写入，避免触发无效的 Vue 依赖更新。
 
 ### 3.5 实例注册与 WeakMap (`BaseFormItem`)
 
-- 字段实例的收集必须使用 `WeakMap<object, ComponentInternalInstance>`，以字段对象的原始引用（`toRaw(field)`）为 Key；
+- 字段实例的收集必须使用 `WeakMap<object, 组件实例引用>`（值可为组件公开实例或适配层访问器包装），以字段对象的原始引用（`toRaw(field)`）为 Key；
 - **严禁**使用数字下标或数组索引管理实例，彻底杜绝字段 `splice`、动态过滤或重排导致的实例错位。
 
 ### 3.6 深拷贝与降级处理 (`cloneDeep`)
 
 - 优先使用平台原生 `structuredClone`；
-- 遇到不可结构化克隆的数据时降级为 JSON 序列化/反序列化，并在 dev 环境输出规范说明告警。
+- 遇到不可结构化克隆的数据时降级为 JSON 序列化/反序列化，并在异常路径输出规范说明告警；该告警属于异常路径诊断，运行时始终输出，不按构建环境裁剪。
 
 ### 3.7 包装组件与宿主属性 (`@vue-ignore` 透传边界)
 
@@ -114,16 +138,16 @@ packages/
 
 在向 Monorepo 引入变更时，必须遵循以下防漂移规则：
 
-1. **同构特性四包对齐**：
+1. **同构特性五包对齐**：
    - 修复桌面端缺陷时，必须同步评估 `antd-vue-pro`、`antdv-next-pro`、`element-plus-pro`；
-   - 修复移动端通用表单缺陷时，必须同步覆盖 `vant-pro`。
+   - 修复移动端通用表单缺陷时，必须同步覆盖 `vant-pro` 与 `antdv-next-mobile-pro`。
 2. **测试基建同步维护**：
    - 新增特性或修复缺陷必须在 `__tests__/` 下补充对应的单元测试；
    - 判别性测试命名遵循已有体系（如 `PF-` / `BI-` / `BF-` / `PT-` / `SF-` / `SC-` / `CC-` / `PC-` / `IT-` 等编号）。
 3. **质量验证门禁**：
    ```bash
    pnpm --filter "@qin-ui/pro-components-core" build  # 产物构建
-   pnpm -r test                                      # 五包测试全绿
+   pnpm -r test                                      # 六包测试全绿（core + 5 个 UI 包）
    pnpm --filter "./packages/*" exec vue-tsc --noEmit # 类型检查 0 错误
    npx prettier --check "packages/**/*.{ts,vue,json}" # 代码风格 100% 通过
    ```

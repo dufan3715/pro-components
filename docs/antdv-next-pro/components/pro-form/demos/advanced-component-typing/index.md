@@ -15,24 +15,26 @@ import Demo from './demo.vue'
 
 :::
 
-### 表单展示
+## 表单展示
 
 <br />
-<Demo />
+<div class="demo-scroll vp-raw">
+  <Demo />
+</div>
 
-### 代码实现
+## 代码实现
 
 <<< ./demo.vue
 
-### TextDisplay 代码实现
+## TextDisplay 代码实现
 
 <<< ./TextDisplay.vue
 
-### CustomInput 代码实现
+## CustomInput 代码实现
 
 <<< ../custom-component/CustomInput.vue
 
-### 类型声明示例
+## 类型声明示例
 
 ```ts
 import '@qin-ui/antdv-next-pro';

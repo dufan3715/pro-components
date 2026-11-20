@@ -29,10 +29,10 @@ import {
   ensureInjectConfig,
 } from '../constants';
 import type { ComponentVars } from '../types';
-import { computed, inject, provide, toValue } from 'vue';
+import { computed, inject, provide, toValue, type InjectionKey } from 'vue';
 import { getObject, mergeComponentVars, omit } from '../../../shared/core';
 import type { ComponentName } from '../../form/constants';
-import { LOCALE_INJECT_KEY, type ProLocale } from '../../../locale';
+import { LOCALE_INJECT_KEY, useLocale, type ProLocale } from '../../../locale';
 
 type ComponentMap = Partial<Record<ComponentName | (string & {}), any>>;
 
@@ -54,6 +54,27 @@ type Props = {
 };
 
 const props = defineProps<Props>();
+const { t } = useLocale();
+const translate = (key: string) =>
+  (props.locale as Record<string, string> | undefined)?.[key] ?? t(key);
+
+/** 解析 INJECT_CONFIG 中的本地化 meta key */
+const resolveLocalizedDefaults = (defaults: Record<string, any>) => {
+  const { _localPlaceholderKey, _localTitleKey, ...rest } = defaults;
+  if (
+    typeof _localPlaceholderKey === 'string' &&
+    rest.placeholder === undefined
+  ) {
+    rest.placeholder = translate(_localPlaceholderKey);
+  } else if (Array.isArray(_localPlaceholderKey)) {
+    rest.startPlaceholder ??= translate(_localPlaceholderKey[0]);
+    rest.endPlaceholder ??= translate(_localPlaceholderKey[1]);
+  }
+  if (_localTitleKey && rest.title === undefined) {
+    rest.title = translate(_localTitleKey);
+  }
+  return rest;
+};
 
 /*
  * 内置组件名按各自注入 key 下发「默认值 + 祖先注入值 + componentVars」的合并结果，不可注入键在注入层剔除；
@@ -63,13 +84,16 @@ const props = defineProps<Props>();
   key => {
     const config = INJECT_CONFIG[key];
     const ignored = config.ignoreProps;
-    const parentConfig = inject(config.injectionKey as any, undefined);
+    const parentConfig = inject(
+      config.injectionKey as InjectionKey<any>,
+      undefined
+    );
     provide(
-      config.injectionKey as any,
+      config.injectionKey as InjectionKey<any>,
       computed(() =>
         omit(
           {
-            ...config.default,
+            ...resolveLocalizedDefaults(config.default as Record<string, any>),
             ...(toValue(parentConfig) || {}),
             ...getObject(
               toValue(props.componentVars)?.[key as keyof ComponentVars]
@@ -87,9 +111,12 @@ if (props.componentVars) {
   Object.keys(props.componentVars).forEach(key => {
     if (!(key in INJECT_CONFIG)) {
       const config = ensureInjectConfig(key);
-      const parentConfig = inject(config.injectionKey as any, undefined);
+      const parentConfig = inject(
+        config.injectionKey as InjectionKey<any>,
+        undefined
+      );
       provide(
-        config.injectionKey as any,
+        config.injectionKey as InjectionKey<any>,
         computed(() => ({
           ...(toValue(parentConfig) || {}),
           ...getObject((props.componentVars as any)?.[key]),

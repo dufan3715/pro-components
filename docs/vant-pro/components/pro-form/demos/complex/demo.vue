@@ -58,7 +58,6 @@ const getEducationFields = (index: number): Fields<Education> => [
     component: 'picker',
     label: '教育阶段',
     placeholder: '请选择教育阶段',
-    popup: true,
     columns: computed(() => {
       return stageOptions.map(item => ({
         ...item,
@@ -134,7 +133,6 @@ const form = useForm<FormData>({}, [
         label: '出生日期',
         component: 'date-picker',
         isLink: true,
-        popup: true,
         rules: [{ required: true, message: '请选择出生日期' }],
         onChange: val => {
           setFormData(
@@ -178,7 +176,6 @@ const form = useForm<FormData>({}, [
         label: '所在城市',
         component: 'picker',
         isLink: true,
-        popup: true,
         columns: cityOptions,
         // 输入框展示选中项的 text，而不是存储值
         displayFormatter: (val?: string[]) =>

@@ -482,9 +482,9 @@ describe('ProTable 组件测试', () => {
   });
 
   // ----------------------------------------------------
-  // PT-09: control 对象形态默认值对齐
+  // CT-01: control 对象形态默认值对齐
   // ----------------------------------------------------
-  it('PT-09: control 传入对象形态时未声明项默认关闭', async () => {
+  it('CT-01: control 传入对象形态时未声明项默认关闭', async () => {
     const table = useTable({
       columns: createBasicColumns(),
       data: [],

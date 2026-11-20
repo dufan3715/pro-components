@@ -40,7 +40,7 @@
  * @template T - 表格实例类型（useTable 返回值）
  *
  * @param {T} [table] - 列表表格对象，来自 useTable
- * @param {() => Promise<unknown>} [search] - 列表数据查询方法
+ * @param {() => Promise<unknown>} [search] - 列表数据查询方法；异常需在方法内部捕获，组件不吞异常
  * @param {boolean} [addIndexColumn] - 是否在首列插入序号列
  * @param {boolean} [immediateSearch] - 挂载后是否立即触发一次查询
  * @param {boolean | Partial<Control>} [control] - 是否展示尺寸与列控制按钮；显式传入 columns 时列控入口不渲染
@@ -145,7 +145,7 @@ type SearchFormConfig = Omit<SearchFormProps, 'form'> & {
 type Props = {
   /** 列表表格对象，来自 `useTable` */
   table?: T;
-  /** 列表数据查询方法 */
+  /** 列表数据查询方法；异常需在方法内部捕获，组件不吞异常 */
   search?: () => Promise<unknown>;
   /** 是否在首列插入序号列 */
   addIndexColumn?: boolean;
@@ -159,7 +159,13 @@ type Props = {
   tableContainer?: ContainerComponent | false;
   /** 表格级省略 Tooltip 配置；truthy 时全局启用 */
   ellipsisTooltip?: boolean | EllipsisTooltipConfig;
-} & /* @vue-ignore */ TableProps;
+  /** 显式列配置，优先于 table.columns */
+  columns?: TableProps['columns'];
+  /** 显式数据源，优先于 table.dataSource */
+  dataSource?: TableProps['dataSource'];
+  /** 显式分页配置，优先于 Provider 与 table.pageParam */
+  pagination?: TableProps['pagination'];
+} & /* @vue-ignore */ Omit<TableProps, 'columns' | 'dataSource' | 'pagination'>;
 
 const props = withDefaults(defineProps<Props>(), {
   table: undefined,
@@ -170,6 +176,9 @@ const props = withDefaults(defineProps<Props>(), {
   searchFormConfig: undefined,
   tableContainer: undefined,
   ellipsisTooltip: undefined,
+  columns: undefined,
+  dataSource: undefined,
+  pagination: undefined,
 });
 
 const { t } = useLocale();
@@ -248,9 +257,7 @@ const indexColumn = computed<ColumnType>(() => ({
 }));
 
 /** 调用方是否显式传入 columns（值为 undefined 时视为未指定） */
-const hasExplicitColumns = computed(
-  () => tableAttrs.value.columns !== undefined
-);
+const hasExplicitColumns = computed(() => props.columns !== undefined);
 
 /** 插槽序号列的单元格渲染：按有效分页偏移行号（第三参为同级组内下标） */
 const slotIndexRender = (_value: any, _record: any, index: number) =>
@@ -258,9 +265,7 @@ const slotIndexRender = (_value: any, _record: any, index: number) =>
 
 // 列来源优先级：显式绑定 > table 实例（useTable 创建的 columns）；显式列原样透传，不补齐 key
 const columnSource = computed<any[]>(() => {
-  return (tableAttrs.value.columns ??
-    toValue(props.table?.columns) ??
-    []) as any[];
+  return (props.columns ?? toValue(props.table?.columns) ?? []) as any[];
 });
 
 /* 无列源且存在默认插槽时由宿主消费插槽列，序号列改由插槽内的列组件提供 */
@@ -497,7 +502,7 @@ const {
 
 const computedDataSource = computed<RecordType[]>(() => {
   return (
-    (tableAttrs.value.dataSource as RecordType[]) ??
+    (props.dataSource as RecordType[]) ??
     (toValue(props.table?.dataSource) as RecordType[]) ??
     []
   );
@@ -508,8 +513,8 @@ watch([visibleComputedColumns, computedDataSource], closeEllipsisTooltip);
 
 // 分页优先级：tableAttrs 显式配置 > provider 全局配置 > 默认合成
 const computedPagination = computed<PaginationProps | false>(() => {
-  if (tableAttrs.value.pagination === false) return false;
-  if (isPlainObject(tableAttrs.value.pagination)) {
+  if (props.pagination === false) return false;
+  if (isPlainObject(props.pagination)) {
     const globalPagination =
       injectAttrs.value.pagination === false
         ? {}
@@ -517,9 +522,9 @@ const computedPagination = computed<PaginationProps | false>(() => {
     return {
       ...globalPagination,
       ...props.table?.pageParam,
-      ...tableAttrs.value.pagination,
+      ...(props.pagination as Record<string, any>),
       showTotal:
-        tableAttrs.value.pagination?.showTotal ??
+        (props.pagination as Record<string, any>)?.showTotal ??
         globalPagination?.showTotal ??
         ((total: number) => t('pagination.total', { total })),
     };

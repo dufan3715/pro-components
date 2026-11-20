@@ -1,5 +1,21 @@
 # @qin-ui/antdv-next-pro
 
+## 1.7.0
+
+### Minor Changes
+
+- - 占位符默认值改为 `INJECT_CONFIG._localPlaceholderKey` 声明、ProComponentProvider 解析；
+  - 未使用 ProComponentProvider 时不再自动注入 placeholder / 范围占位符；
+  - Provider `locale` 与宿主语言切换仍会实时更新默认占位符。
+
+### Patch Changes
+
+- ProTable 将 `columns` / `dataSource` / `pagination` 显式声明为 props，并从 `@vue-ignore` 的宿主类型中 `Omit`，移除从 `attrs` 读取宿主属性作业务判定的补偿逻辑。
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @qin-ui/pro-components-core@2.2.2
+
 ## 1.6.5
 
 ### Patch Changes

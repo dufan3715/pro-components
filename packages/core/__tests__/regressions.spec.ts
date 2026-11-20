@@ -1,7 +1,5 @@
 /**
  * 行为回归用例：字段/表格核心能力的防回归断言
-
- * 每条用例对应报告中的具体条目编号。
  */
 import { describe, expect, it, vi } from 'vitest';
 import useFields from '../src/form/useFields';

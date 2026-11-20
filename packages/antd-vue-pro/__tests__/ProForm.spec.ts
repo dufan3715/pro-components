@@ -243,6 +243,23 @@ describe('ProForm 组件测试', () => {
     wrapper.unmount();
   });
 
+  it('PF-03b [判别]: 嵌套分组字段继承表单级 disabled', async () => {
+    const { wrapper } = mountProForm({
+      fields: [
+        {
+          path: 'group',
+          label: '分组',
+          fields: [{ path: 'group.name', label: '姓名', component: 'input' }],
+        },
+      ],
+      props: { disabled: true },
+    });
+
+    await flushPromises();
+    expect(wrapper.findComponent(Input).props('disabled')).toBe(true);
+    wrapper.unmount();
+  });
+
   // ----------------------------------------------------
   // PF-U3 [判别]: 挂载后新增 disabled
   // ----------------------------------------------------

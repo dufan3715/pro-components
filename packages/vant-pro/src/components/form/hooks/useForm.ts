@@ -6,6 +6,7 @@ import type { Data, ExtendWithAny, DeepPartial } from '../../../shared/core';
 import type { Field } from '../types';
 import type { ComponentName } from '../constants';
 import type { FormInstance } from '../../../shared/ui';
+import { markRaw } from 'vue';
 import { useFormPopup, type FormPopup } from './useFormPopup';
 
 /**
@@ -34,7 +35,7 @@ import { useFormPopup, type FormPopup } from './useFormPopup';
  * @property getParentField - 获取指定字段的父级字段配置，用于嵌套字段场景
  * @property formRef      - 底层 Vant Form 组件实例的响应式引用（Ref），可调用 `validate()`、`resetValidation()` 等方法
  * @property setFormRef   - 设置底层 Form 组件实例，由 ProForm 内部自动调用，一般无需手动使用
- * @property formPopup    - 弹出层表单管理对象，提供 `open(path)`、`close()` 等方法，用于移动端弹窗表单
+ * @property formPopup    - 共享弹层管理对象，维护弹层显隐、当前字段与草稿值，提供 `open` / `confirm` / `cancel` / `dispose` 操作
  *
  * @example
  * ```ts
@@ -45,7 +46,7 @@ import { useFormPopup, type FormPopup } from './useFormPopup';
  * form.getFormData('name')     // 通过路径读取
  * form.setFormData('name', '李四')  // 更新数据
  * form.formRef.value?.validate()    // 访问底层 Form 实例
- * form.formPopup.open('address')    // 打开弹出层表单
+ * form.formPopup.open({ path: 'address' })    // 打开弹出层表单
  * ```
  *
  * @public
@@ -97,7 +98,7 @@ export type Form<
  * // 使用
  * const { formData, formRef, fields, setFormData, formPopup } = form
  * setFormData('name', '李四')
- * formPopup.open('address') // 打开弹出层表单
+ * formPopup.open({ path: 'address' }) // 打开弹出层表单
  * ```
  *
  * @see {@link coreUseForm} 底层核心实现（来自 @qin-ui/pro-components-core）
@@ -125,14 +126,16 @@ export function useForm(...args: any[]) {
   }
 
   // 非根实例优先复用注入父表单的 formPopup（缺失时新建），根实例新建 formPopup
-  const form = coreUseForm(...(args as any));
+  const form = coreUseForm(...(args as any)) as Omit<Form<any>, 'formPopup'> & {
+    formPopup?: FormPopup;
+  };
   if (!isRoot) {
-    if (!(form as any).formPopup) {
-      (form as any).formPopup = useFormPopup(true);
+    if (!form.formPopup) {
+      form.formPopup = markRaw(useFormPopup(true));
     }
     return form as Form<any>;
   }
   const formPopup = useFormPopup(true);
-  (form as any).formPopup = formPopup;
+  form.formPopup = markRaw(formPopup);
   return form as Form<any>;
 }

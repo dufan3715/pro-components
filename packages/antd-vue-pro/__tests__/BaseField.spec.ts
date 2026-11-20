@@ -305,13 +305,13 @@ describe('BaseField 组件测试', () => {
   // ----------------------------------------------------
   // BF-06: 占位符兜底
   // ----------------------------------------------------
-  it('BF-06: input 字段未配置 placeholder 时自动兜底「请输入」提示', async () => {
+  it('BF-06: Provider 为 input 注入默认 locale placeholder', async () => {
     const form = useForm({}, [
       { path: 'nickName', label: '昵称', component: 'input' },
     ]);
 
-    const wrapper = mount(ProForm, {
-      props: { form },
+    const wrapper = mount(ProComponentProvider, {
+      slots: { default: () => h(ProForm, { form }) },
       global: { stubs: { transition: false } },
     });
 
@@ -959,7 +959,7 @@ describe('BaseField 组件测试', () => {
     expect(input.props('allowClear')).toBe(true);
     providerWrapper.unmount();
 
-    // 无 Provider 时保留 locale 占位符兜底
+    // 无 Provider 时不注入 locale 占位符
     const localeForm = useForm({}, [
       { path: 'name', component: 'input', placeholder: undefined } as any,
     ]);
@@ -968,9 +968,9 @@ describe('BaseField 组件测试', () => {
       global: { stubs: { transition: false } },
     });
     await flushPromises();
-    expect(localeWrapper.findComponent(Input).props('placeholder')).toBe(
-      '请输入'
-    );
+    expect(
+      localeWrapper.findComponent(Input).props('placeholder')
+    ).toBeUndefined();
     localeWrapper.unmount();
 
     // 反向约束：显式空字符串仍按字段值下发

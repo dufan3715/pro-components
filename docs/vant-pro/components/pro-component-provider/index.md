@@ -6,11 +6,11 @@
 
 ### Props
 
-| 属性          | 说明                                                                            | 类型                 | 默认值 |
-| ------------- | ------------------------------------------------------------------------------- | -------------------- | ------ |
-| componentVars | 各组件的默认全局属性配置，例如统一 `pro-form` 的 `inputAlign`、`required` 等    | `ComponentVars`      | `{}`   |
-| componentMap  | 用于向作用域内部注册全局自定义组件。注册后可以在 `ProForm` 中通过字符串直接引用 | `ComponentMap`       | -      |
-| locale        | 按 key 覆盖内置文案（如占位符等）                                               | `Partial<ProLocale>` | -      |
+| 属性          | 说明                                                                                                 | 类型                 | 默认值 |
+| ------------- | ---------------------------------------------------------------------------------------------------- | -------------------- | ------ |
+| componentVars | 各组件的默认全局属性配置，例如统一 `pro-form` 的 `inputAlign`、特殊 key `pro-field-popup` 的 `title` | `ComponentVars`      | `{}`   |
+| componentMap  | 用于向作用域内部注册全局自定义组件。注册后可以在 `ProForm` 中通过字符串直接引用                      | `ComponentMap`       | -      |
+| locale        | 按 key 覆盖内置文案（如占位符等）                                                                    | `Partial<ProLocale>` | -      |
 
 ### Slots
 
@@ -31,6 +31,48 @@
   </ProComponentProvider>
 </template>
 ```
+
+## componentVars
+
+`componentVars` 的 key 为组件的 `component` 取值，`field` 作为所有字段的通用默认值，特殊 key 为 `pro-form` 与 `pro-field-popup`：
+
+```vue
+<template>
+  <ProComponentProvider
+    :component-vars="{
+      'pro-form': { inputAlign: 'left' },
+      'pro-field-popup': {
+        confirmText: '完成',
+        clearIcon: MyClearIcon,
+      },
+    }"
+  >
+    <RouterView />
+  </ProComponentProvider>
+</template>
+```
+
+库内置默认值如下（项目配置可逐项覆盖）：
+
+| componentVars key                        | 默认预设                                                                                                                                                                                  |
+| :--------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pro-form`                               | `{ inputAlign: 'right', errorMessageAlign: 'right', required: 'auto', validateFirst: true, scrollToError: true, scrollToErrorPosition: 'nearest' }`                                       |
+| `pro-field-popup`                        | `{ position: 'bottom', round: true, safeAreaInsetBottom: true, closeOnClickOverlay: true }`                                                                                               |
+| `field`                                  | `{ clearable: true, maxlength: 100 }`                                                                                                                                                     |
+| `picker` / `date-picker` / `time-picker` | `{ popup: true, showToolbar: false, placeholder: locale, displayFormatter }` -> locale 文案由 Provider 注入                                                                               |
+| `area`                                   | `{ popup: true, placeholder: locale, displayFormatter }` -> Area 无 `showToolbar` 属性                                                                                                    |
+| `cascader`                               | `{ popup: { showHeader: false }, placeholder: locale, title: locale, popupConfirmEventName: 'onFinish', popupCancelEventName: 'onClose', displayFormatter }` -> 使用 Cascader 宿主 header |
+| `stepper`                                | `{ min: 0, max: 999 }`                                                                                                                                                                    |
+| `slider`                                 | `{ min: 0, max: 100 }`                                                                                                                                                                    |
+| `signature`                              | `{ popupConfirmEventName: 'onSubmit', popupCancelEventName: 'onClear', popupConfirmPayload: args => args[0]?.image }`                                                                     |
+
+> `field` 的默认值作用于所有字段（外层属性）；默认 `clearable: true`。`maxlength: 100` 仅作用于输入类 `field`，弹层触发字段不承载输入长度限制。组件级 Provider 接受 `placeholder` / `clearable` 字段层属性。
+> `pro-form` 的 `form`、`pro-field-popup` 的 `footer` 不接受注入；`showHeader` / `title` / `confirmText` / `cancelText` 可作为 Provider 默认值。
+> `cascader` 默认隐藏共享弹层头部，使用 Vant Cascader 自带 header；`INJECT_CONFIG` 通过 `_localPlaceholderKey` / `_localTitleKey` 声明文案 key，由 ProComponentProvider 解析；未使用 Provider 时不会注入这些文案默认值。
+> `popupConfirmEventName` / `popupCancelEventName` 是控件确认/取消的事件处理器属性名，缺省为 `onConfirm` / `onCancel`；Cascader 在组件默认值中映射为 `onFinish` / `onClose`。
+> `popupConfirmPayload(args)` 把控件确认事件参数转换为写回值；`signature` 默认取 `args[0].image`，无 v-model 控件可通过这三个键接入共享弹层。
+> `showHeader` / `title` / `confirmText` / `cancelText` / `clearIcon` 可作为 Provider 默认值，字段级优先。
+> `clearIcon` 只影响弹层触发区的清空按钮内容，按钮、`aria-label` 与清空事件仍由组件负责。
 
 ## 使用示例
 

@@ -41,7 +41,6 @@
  */
 import {
   Form as VanForm,
-  Popup,
   type FormProps as VanFormProps,
 } from '../../../../shared/ui';
 import {
@@ -57,6 +56,7 @@ import {
 } from 'vue';
 import { INJECT_CONFIG } from '../../../component-provider/constants';
 import BaseFormItems from '../BaseFormItems/index.vue';
+import FieldPopup from '../FieldPopup/index.vue';
 import { InjectionFormKey, InjectionFormSlotsKey } from '../../constants';
 import type { VModelProps, PathProps } from '../../types';
 import type { Path } from '../../../../shared/core';
@@ -68,6 +68,7 @@ import {
 } from '../../../../shared/core';
 import type { Form } from '../../hooks/useForm';
 import { useForm } from '../../hooks/useForm';
+import type { FormPopupInternal } from '../../hooks/useFormPopup';
 import { InjectionPopupKey } from '../../hooks/useFormPopup';
 
 defineOptions({ name: 'ProForm', inheritAttrs: false });
@@ -98,7 +99,9 @@ provide(InjectionFormKey, formProxy);
  */
 provide(
   InjectionPopupKey,
-  createFormProxy(() => currentForm.value?.formPopup)
+  createFormProxy(
+    () => currentForm.value?.formPopup as FormPopupInternal | undefined
+  )
 );
 
 const fields = computed(() => {
@@ -154,20 +157,23 @@ onUpdated(() => {
 provide(InjectionFormSlotsKey, formSlotsRef);
 
 /*
- * 共享弹层容器：模板内 <Popup> 的 show/close 直连 formPopup 状态
- * popup 字段的真实组件经 Teleport 挂载到 contentId 对应的 div；popupProps 剔除 container 后透传
+ * 共享弹层容器：模板内 <FieldPopup> 的 open/close 直连 formPopup 状态
+ * popup 字段的真实组件经 Teleport 挂载到内容容器元素；其余属性透传
  */
-const popupProps = computed(() => {
-  const rawPopupProps = currentForm.value?.formPopup?.props || {};
-  const { container: _container, ...rest } = rawPopupProps;
-  return rest;
-});
+const popupProps = computed(
+  () => currentForm.value?.formPopup?.config?.value || {}
+);
 
-const popupContentId = computed(() => {
-  return (
-    currentForm.value?.formPopup?.contentId?.value || 'pro-form-popup-content'
+const formPopupInternal = computed(
+  () => currentForm.value?.formPopup as FormPopupInternal | undefined
+);
+
+/** 内容容器元素登记：Teleport 以元素为目标，避免依赖全局选择器 */
+const setPopupContentEl = (el: any) => {
+  formPopupInternal.value?._setContentEl?.(
+    el instanceof HTMLElement ? el : undefined
   );
-});
+};
 
 const formAttrs = computed(() => {
   return mergeProps(
@@ -199,14 +205,16 @@ const formDisabled = computed(() => {
   >
     <BaseFormItems :fields="fields" :disabled="formDisabled" />
 
-    <Popup
+    <FieldPopup
       v-if="currentForm?.formPopup"
       v-bind="popupProps"
-      :show="currentForm.formPopup.visible.value"
-      @close="currentForm.formPopup.close"
+      :open="currentForm.formPopup.visible.value"
+      @confirm="currentForm.formPopup.confirm()"
+      @cancel="currentForm.formPopup.cancel()"
+      @closed="formPopupInternal?._finishClose()"
     >
-      <div :id="popupContentId"></div>
-    </Popup>
+      <div :ref="setPopupContentEl"></div>
+    </FieldPopup>
 
     <slot />
   </VanForm>

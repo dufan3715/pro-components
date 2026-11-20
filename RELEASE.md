@@ -1,6 +1,6 @@
 # 发布指南
 
-本文档说明如何将 `@qin-ui/*` 系列包发布到 npm。当前采用**手动发版**流程。
+本文档说明如何将 `@qin-ui/*` 系列包发布到 npm。当前采用基于 `main` 分支的 **GitHub Actions + Changesets 自动发版**；手动流程保留为故障兜底。
 
 ## 适用范围
 
@@ -9,6 +9,7 @@
 - `@qin-ui/antd-vue-pro`
 - `@qin-ui/element-plus-pro`
 - `@qin-ui/vant-pro`
+- `@qin-ui/antdv-next-mobile-pro`
 
 > 各包版本号**独立**，互不联动。一次可单独发一个包，也可同时发多个包。
 
@@ -20,7 +21,13 @@ npm whoami
 
 显示用户名即可。若返回 `E401`，先执行 `npm login`。
 
-## 手动发版流程
+## 自动化发版（主流程）
+
+仓库已配置 `.github/workflows/release.yml`，`push` 到 `main` 时生效（需在 GitHub Secrets 配置 `NPM_TOKEN`，类型选 `Automation` 绕过 2FA）。正常发版走此流程；手动流程仅在 Actions 不可用时使用，不得与自动流程并行。
+
+自动化流程：写 changeset -> 合并 PR 到 `main` -> release.yml 自动发起 Version Packages PR -> 合并该 PR -> 自动 build + publish + 打 tag。`antdv-next-mobile-pro` 的 `0.0.0` 由 changeset 在 Version Packages PR 中升级，不手工修改。
+
+## 手动发版流程（故障兜底）
 
 以单独发布 `@qin-ui/antdv-next-pro` 为例。
 
@@ -51,7 +58,7 @@ git add packages/antdv-next-pro/package.json packages/antdv-next-pro/CHANGELOG.m
 git commit -m "chore(release): @qin-ui/antdv-next-pro <新版本号>"
 ```
 
-> **这一步必须执行**。若跳过直接 publish，会导致 publish 打的 tag 指向不含版本号变更的旧 commit。
+> **这一步必须执行**。若跳过直接 publish，会导致 publish 打的 tag 指向不含版本号变更的旧 commit。手动打 tag 必须指向 Version Packages 提交，且不得与自动流程并行。
 
 ### 4. 发布到 npm（⚠️ 必须用 pnpm，不能用 npm）
 
@@ -115,9 +122,3 @@ git ls-remote --tags origin | grep @<版本号>
    git tag @qin-ui/antdv-next-pro@<版本号> <正确的commit>
    git push --tags
    ```
-
-## 自动化发版（备选）
-
-仓库已配置 `.github/workflows/release.yml`，支持基于 `main` 分支的自动化发版（需在 GitHub Secrets 配置 `NPM_TOKEN`，类型选 `Automation` 绕过 2FA）。当前未启用，保留备用。
-
-自动化流程：写 changeset -> 合并 PR 到 `main` -> release.yml 自动发起 Version Packages PR -> 合并该 PR -> 自动 build + publish + 打 tag。

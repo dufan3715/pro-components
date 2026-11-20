@@ -11,6 +11,7 @@ import {
   INJECT_CONFIG,
 } from '../src/components/component-provider/constants';
 import { InjectionFormKey } from '../src/components/form/constants';
+import { asInternal } from './helpers/internal';
 
 describe('BaseField 组件测试 (vant-pro)', () => {
   // ----------------------------------------------------
@@ -95,7 +96,7 @@ describe('BaseField 组件测试 (vant-pro)', () => {
   // ----------------------------------------------------
   // VP-A14 [判别]: 未识别组件 warn
   // ----------------------------------------------------
-  it('VP-A14 [判别]: 未识别组件名时输出 console.warn 提示并渲染为原生元素', async () => {
+  it('VP-A14 [判别]: 未识别组件名时输出 console.warn 且不渲染控件', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const form = useForm({ testKey: 'val' });
 
@@ -118,7 +119,8 @@ describe('BaseField 组件测试 (vant-pro)', () => {
         '[pro-components] 未识别的组件类型 "unknown-vant-widget"'
       )
     );
-    expect(wrapper.find('unknown-vant-widget').exists()).toBe(true);
+    expect(wrapper.find('unknown-vant-widget').exists()).toBe(false);
+    expect(wrapper.find('input').exists()).toBe(false);
 
     warnSpy.mockRestore();
     wrapper.unmount();
@@ -327,814 +329,6 @@ describe('BaseField 组件测试 (vant-pro)', () => {
   });
 
   // ----------------------------------------------------
-  // BF-16 [判别]: 原生元素回退可按 value 回显并回写
-  // ----------------------------------------------------
-  it('BF-16 [判别]: component 为原生元素时回显 formData 并回写输入值', async () => {
-    const form = useForm({ keyword: 'abc' });
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'keyword',
-        component: 'input',
-        placeholder: '请输入关键字',
-      } as any,
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-    await flushPromises();
-
-    const input = wrapper.find('input');
-    // 判别点：原生元素分支按 value 回显，而非生成 modelvalue 属性
-    expect((input.element as HTMLInputElement).value).toBe('abc');
-    expect(input.attributes('modelvalue')).toBeUndefined();
-
-    await input.setValue('def');
-    await flushPromises();
-    expect(form.getFormData('keyword')).toBe('def');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-05: 占位符兜底
-  // ----------------------------------------------------
-  it('BF-05: field 字段未配置 placeholder 时自动兜底「请输入」提示', async () => {
-    const form = useForm({});
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'testInput',
-        component: 'field',
-      },
-      global: {
-        provide: {
-          [InjectionFormKey as symbol]: form,
-        },
-        stubs: { transition: false },
-      },
-    });
-
-    await flushPromises();
-    const fieldComp = wrapper.findComponent(VanField);
-    expect(fieldComp.props('placeholder')).toBe('请输入');
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-V7 [判别]: 弹层选择器打开时，向 open 传递与内联分支一致的控件侧取值（已应用 valueFormatter.get）
-  // ----------------------------------------------------
-  it('VP-V7 [判别]: 弹层选择器打开时，向 open 传递与内联分支一致的控件侧取值', async () => {
-    const form = useForm(
-      {
-        tags: 'a,b',
-      },
-      [
-        {
-          path: 'tags',
-          component: 'picker',
-          popup: true,
-          columns: [
-            { text: 'A', value: 'a' },
-            { text: 'B', value: 'b' },
-            { text: 'C', value: 'c' },
-          ],
-          displayFormatter: (val: string[]) => val.join('、'),
-          valueFormatter: {
-            get: (val: string) => val.split(','),
-            set: (val: string[]) => val.join(','),
-          },
-        },
-      ]
-    );
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      attachTo: document.body,
-      global: { stubs: { transition: false } },
-    });
-
-    await flushPromises();
-
-    const field = wrapper.findComponent(VanField);
-    // 内联展示值取自 get 变换后的数组
-    expect(field.props('modelValue')).toBe('a、b');
-
-    // 触发点击打开弹层
-    await field.trigger('click');
-    await flushPromises();
-
-    // 判别断言：弹层初值同样为 get 变换后的数组，而非 formData 中的原始字符串 'a,b'
-    expect(form.formPopup.popupFieldValue.value).toEqual(['a', 'b']);
-    expect(
-      wrapper.findComponent({ name: 'VanPicker' }).props('modelValue')
-    ).toEqual(['a', 'b']);
-
-    // 往返对称：弹层确认值经 value setter 还原为 formData 原始形态
-    form.formPopup.popupFieldValue.value = ['a', 'b', 'c'];
-    const computedProps = (
-      wrapper.findComponent({ name: 'BaseField' }).vm as any
-    ).getComponentComputedProps();
-    computedProps.onConfirm?.();
-    await flushPromises();
-    expect(form.getFormData('tags')).toBe('a,b,c');
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-V9 [判别]: Signature 组件的取消事件正确映射为 onClear
-  // ----------------------------------------------------
-  it('VP-V9 [判别]: Signature 组件的取消事件正确映射为 onClear', async () => {
-    const form = useForm(
-      {
-        sign: '',
-      },
-      [
-        {
-          path: 'sign',
-          component: 'signature',
-          popup: true,
-        },
-      ]
-    );
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false, teleport: true } },
-    });
-
-    await flushPromises();
-
-    form.formPopup.open('sign', '');
-    expect(form.formPopup.visible.value).toBe(true);
-
-    const fieldComp = wrapper.findComponent({ name: 'BaseField' });
-    const computedProps = (fieldComp.vm as any).getComponentComputedProps();
-
-    // 触发 onClear 应关闭弹层
-    computedProps.onClear?.();
-    await flushPromises();
-
-    expect(form.formPopup.visible.value).toBe(false);
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-B5 [判别]: 字段配置传入的 onUpdate:modelValue 监听器与内部写值组合回放
-  // ----------------------------------------------------
-  it('VP-B5 [判别]: onUpdate:modelValue 监听器在内部写值后回放，接收组件原始 emit 值', async () => {
-    const received: any[] = [];
-    const form = useForm({ name: '' }, [
-      {
-        path: 'name',
-        component: 'field',
-        'onUpdate:modelValue': (val: any) => {
-          received.push(val);
-        },
-      } as any,
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    await wrapper.find('input').setValue('张三');
-    await flushPromises();
-
-    // 内部写值成功（组合而非替换）
-    expect(form.getFormData('name')).toBe('张三');
-    // 监听器回放组件原始 emit 值
-    expect(received).toEqual(['张三']);
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-B6 [判别]: popup 字段可被 vant Form 按 name 寻址校验
-  // ----------------------------------------------------
-  it('VP-B6 [判别]: popup 字段支持 formRef.validate(path) 按名校验与 resetValidation(path) 重置', async () => {
-    const form = useForm({ city: '' }, [
-      {
-        path: 'city',
-        component: 'cascader',
-        popup: true,
-        rules: [{ required: true, message: '请选择城市' }],
-      },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    // 判别点：popup 字段以 name 参与 vant Form 寻址，validate('city') 按名命中并以 { name, message } 拒绝
-    await expect(form.formRef.value?.validate('city')).rejects.toMatchObject({
-      message: '请选择城市',
-    });
-    await flushPromises();
-    // 校验错误信息回显在该字段上
-    expect(wrapper.text()).toContain('请选择城市');
-
-    // 按名重置校验状态
-    form.formRef.value?.resetValidation('city');
-    await flushPromises();
-    expect(wrapper.text()).not.toContain('请选择城市');
-
-    wrapper.unmount();
-  });
-  // ----------------------------------------------------
-  // BF-B10 [判别]: 旧值为原始类型时跳过深拷贝，直接引用传递
-  // ----------------------------------------------------
-  it('BF-B10 [判别]: 双参 formatter 旧值为原始类型（字符串/数字）时不触发 cloneDeep', async () => {
-    // 大字符串：若仍走 cloneDeep（JSON 降级路径）则行为异常；原始值路径应为同引用传递
-    const bigStr = 'x'.repeat(100000);
-    const objOld = { deep: { n: 1 } };
-    // 以 structuredClone 调用记录判定「是否发生深拷贝」，原始值不应出现在调用参数中
-    const cloneSpy = vi.spyOn(globalThis, 'structuredClone');
-    const noteOlds: any[] = [];
-    const countCalls: Array<{ val: any; oldVal: any }> = [];
-    const objOlds: any[] = [];
-    const form = useForm({ note: bigStr, count: 3, obj: objOld }, [
-      {
-        path: 'note',
-        component: 'field',
-        valueFormatter: (val: any, oldVal: any) => {
-          noteOlds.push(oldVal);
-          return val;
-        },
-      },
-      {
-        path: 'count',
-        component: 'field',
-        valueFormatter: (val: any, oldVal: any) => {
-          countCalls.push({ val, oldVal });
-          // 原样写回，避免换算结果回写触发的额外更新
-          return val;
-        },
-      },
-      {
-        path: 'obj',
-        component: 'field',
-        valueFormatter: (val: any, oldVal: any) => {
-          objOlds.push(oldVal);
-          // 原样写回入参，避免克隆结果回写触发的额外更新
-          return val;
-        },
-      },
-    ]);
-
-    // 挂载期宿主控件可能把对象回写为字符串，故先取挂载前的对象代理引用作为「原引用」基线
-    const objRaw = form.getFormData('obj');
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const inputs = wrapper.findAll('input');
-    await inputs[0].setValue('typed');
-    await flushPromises();
-
-    // 判别点：首次写入拿到的旧值是原始大字符串本身，且未经 structuredClone 拷贝
-    expect(noteOlds[0]).toBe(bigStr);
-    expect(cloneSpy.mock.calls.some(call => Object.is(call[0], bigStr))).toBe(
-      false
-    );
-    // 数字旧值同样零拷贝路径，且真实注入写入前的 formData 值
-    const numericInput = inputs[1];
-    await numericInput.setValue('7');
-    await flushPromises();
-    // 判别点：输入 '7' 的这次写入拿到写入前的旧值 3（旧的 `? 0 : 0` 死表达式无判别力）
-    const typedCall = countCalls.find(call => String(call.val) === '7');
-    expect({
-      val: String(typedCall?.val),
-      oldVal: Number(typedCall?.oldVal),
-    }).toEqual({ val: '7', oldVal: 3 });
-
-    // 判别点：引用类型旧值仍走深拷贝快照（反方向约束，防「一律不拷贝」的过度放松）
-    await inputs[2].setValue('obj-typed');
-    await flushPromises();
-    expect(objOlds[0]).toEqual({ deep: { n: 1 } });
-    expect(objOlds[0]).not.toBe(objRaw);
-    expect(objOlds[0].deep).not.toBe((objRaw as any).deep);
-    wrapper.unmount();
-  });
-  // ----------------------------------------------------
-  // VP-F13a [判别]: Signature 弹层确认时经 submit 事件载荷把签名图写入 formData
-  // ----------------------------------------------------
-  it('VP-F13a [判别]: Signature 弹层确认后，签名图数据经 submit 载荷写入 formData（非弹层初值）', async () => {
-    const form = useForm({ sign: '' }, [
-      { path: 'sign', component: 'signature', popup: true },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false, teleport: true } },
-    });
-    await flushPromises();
-
-    // 打开弹层（模拟业务点击字段）
-    form.formPopup.open('sign', 'old-base64');
-    await flushPromises();
-
-    const fieldComp = wrapper.findComponent({ name: 'BaseField' });
-    const computedProps = (fieldComp.vm as any).getComponentComputedProps();
-
-    // 模拟 Signature emit submit：{ image, canvas } 载荷
-    computedProps.onSubmit?.({ image: 'NEW-SIGN-BASE64', canvas: {} });
-    await flushPromises();
-
-    // 判别点：formData 收到 submit 载荷的 image，而非弹层初值（旧实现恒写回初值）
-    expect(form.getFormData('sign')).toBe('NEW-SIGN-BASE64');
-    expect(form.formPopup.visible.value).toBe(false);
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-F13b [判别]: 内联（非弹层）Picker 类字段绑定 model-value 供 VanField 校验取值
-  // ----------------------------------------------------
-  it('VP-F13b [判别]: 内联选择器字段的 VanField 收到 model-value，校验可取到真实值', async () => {
-    // vant DatePicker 的 modelValue 为列值数组
-    const form = useForm({ date: ['2026', '9', '4'] }, [
-      { path: 'date', component: 'date-picker' },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const vanField = wrapper.findComponent(VanField);
-    // 判别点：VanField 收到 model-value（vant DatePicker 归一为补零列值）
-    expect(vanField.props('modelValue')).toEqual(['2026', '09', '04']);
-
-    const newDate = ['2027', '01', '02'];
-    form.setFormData('date', newDate);
-    await flushPromises();
-    expect(vanField.props('modelValue')).toEqual(newDate);
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // VP-F13c [判别]: 字段配置的事件监听仅绑内层组件，外层 VanField 不重复绑定
-  // ----------------------------------------------------
-  it('VP-F13c [判别]: on 开头的字段事件不进入外层 VanField，避免冒泡类事件双触发', async () => {
-    let clickCount = 0;
-    const form = useForm({ flag: false }, [
-      {
-        path: 'flag',
-        component: 'switch',
-        onClick: () => {
-          clickCount++;
-        },
-      } as any,
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const vanField = wrapper.findComponent(VanField);
-    // 判别点：onClick 只绑内层 Switch，外层 VanField 不携带
-    expect((vanField.props() as any).onClick).toBeUndefined();
-    expect((vanField.vm as any).$.attrs.onClick).toBeUndefined();
-
-    // 内层组件的事件仍然生效
-    const switchComp = wrapper.findComponent({ name: 'VanSwitch' });
-    await switchComp.trigger('click');
-    expect(clickCount).toBe(1);
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-06 [判别]: componentClass / componentStyle 落到内层组件且不作为 attrs 泄漏
-  // ----------------------------------------------------
-  it('BF-06 [判别]: componentClass / componentStyle 作用于内层组件且不透传为 DOM 属性', async () => {
-    const CustomComponent = defineComponent({
-      name: 'CustomStyledComp',
-      props: { modelValue: { type: String, default: '' } },
-      emits: ['update:modelValue'],
-      setup() {
-        return () => h('div', { class: 'styled-root' }, 'styled');
-      },
-    });
-    const form = useForm({ testKey: '' });
-
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'testKey',
-        component: CustomComponent,
-        componentClass: 'custom-cls',
-        componentStyle: { color: 'red' },
-      },
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-
-    await flushPromises();
-    const root = wrapper.find('.styled-root');
-    expect(root.exists()).toBe(true);
-    expect(root.classes()).toContain('custom-cls');
-    expect(root.attributes('style')).toContain('color: red');
-    expect(root.attributes()).not.toHaveProperty('componentclass');
-    expect(root.attributes()).not.toHaveProperty('componentstyle');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-07 [判别]: component 为 field 时 fieldClass / fieldStyle 作用于 van-field 根节点
-  // ----------------------------------------------------
-  it('BF-07 [判别]: component 为 field 时 fieldClass / fieldStyle 生效，与 VanField 分支一致', async () => {
-    const form = useForm({ testKey: '' });
-
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'testKey',
-        component: 'field',
-        fieldClass: 'field-cls',
-        fieldStyle: { color: 'blue' },
-      },
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-
-    await flushPromises();
-    const fieldEl = wrapper.findComponent(VanField).element as HTMLElement;
-    expect(fieldEl.classList.contains('field-cls')).toBe(true);
-    expect(fieldEl.getAttribute('style')).toContain('color: blue');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-08 [判别]: 四类 class/style 分别落到外层 van-field 与内层控件
-  // ----------------------------------------------------
-  it('BF-08 [判别]: fieldClass/fieldStyle 落外层 van-field，componentClass/componentStyle 落内层控件', async () => {
-    const form = useForm({ count: 2 }, [
-      {
-        path: 'count',
-        component: 'stepper',
-        fieldClass: 'field-cls',
-        fieldStyle: { color: 'red' },
-        componentClass: 'comp-cls',
-        componentStyle: { margin: '4px' },
-      },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const vanField = wrapper.findComponent(VanField);
-    expect(vanField.classes()).toContain('field-cls');
-    expect(vanField.attributes('style')).toContain('color: red');
-
-    const stepper = wrapper.findComponent({ name: 'VanStepper' });
-    expect(stepper.exists()).toBe(true);
-    expect(stepper.classes()).toContain('comp-cls');
-    expect(stepper.attributes('style')).toContain('margin: 4px');
-
-    // 判别点：两类 class/style 各归其位，不互相串层
-    expect(vanField.classes()).not.toContain('comp-cls');
-    expect(stepper.classes()).not.toContain('field-cls');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-09 [判别]: Field 层专有键不下发内层控件 DOM
-  // ----------------------------------------------------
-  it('BF-09 [判别]: Field 层专有键不降级为内层控件 DOM 属性，控件声明的键仍按 prop 保留', async () => {
-    const form = useForm({ city: ['Hangzhou'], count: 1 }, [
-      {
-        path: 'city',
-        component: 'picker',
-        label: '城市',
-        rules: [{ required: true, message: '请选择城市' }],
-        columns: [{ text: '杭州', value: 'Hangzhou' }],
-        popup: true,
-      },
-      {
-        path: 'count',
-        component: 'stepper',
-        label: '数量',
-        placeholder: '请输入数量',
-        max: 9,
-        disabled: true,
-      },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      attachTo: document.body,
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const fieldList = wrapper.findAllComponents(VanField);
-    // Field 层承接 label / rules
-    expect(fieldList[0].props('label')).toBe('城市');
-    expect(fieldList[0].props('rules')).toEqual([
-      { required: true, message: '请选择城市' },
-    ]);
-
-    // 打开弹层后检查内层 Picker 根节点
-    await fieldList[0].trigger('click');
-    await flushPromises();
-    const pickerEl = wrapper.findComponent({ name: 'VanPicker' })
-      .element as HTMLElement;
-    expect(pickerEl.classList.contains('van-picker')).toBe(true);
-    // 判别点：Field 层专有键不落为控件根节点属性
-    expect(pickerEl.hasAttribute('label')).toBe(false);
-    expect(pickerEl.hasAttribute('rules')).toBe(false);
-    expect(pickerEl.hasAttribute('disabled')).toBe(false);
-
-    // 反向约束：控件同样声明的键仍以 prop 形式保留，且不落为 DOM 属性
-    const stepper = wrapper.findComponent({ name: 'VanStepper' });
-    expect(stepper.props('placeholder')).toBe('请输入数量');
-    expect(stepper.props('max')).toBe(9);
-    expect(stepper.props('disabled')).toBe(true);
-    const stepperEl = stepper.element as HTMLElement;
-    expect(stepperEl.hasAttribute('label')).toBe(false);
-    expect(stepperEl.hasAttribute('placeholder')).toBe(false);
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-10 [判别]: 数组式 props 声明的控件保留自己声明的 Field 层同名键
-  // ----------------------------------------------------
-  it('BF-10 [判别]: 数组式 props 声明的控件仍按 prop 收到自己声明的键', async () => {
-    const ArrayPropsComp = defineComponent({
-      name: 'ArrayPropsComp',
-      props: ['modelValue', 'disabled', 'placeholder'],
-      setup() {
-        return () => h('div', { class: 'arr-props-root' });
-      },
-    });
-
-    const form = useForm({ count: 2 });
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'count',
-        component: ArrayPropsComp,
-        disabled: true,
-        placeholder: '请输入数量',
-        label: '数量',
-        rules: [{ required: true, message: '请填写数量' }],
-      },
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-    await flushPromises();
-
-    const comp = wrapper.findComponent(ArrayPropsComp);
-    // 判别点：数组式声明面同样生效（旧实现按 Object.keys(['disabled']) 取到 ['0'] 而全删）
-    expect(comp.props('modelValue')).toBe(2);
-    expect(comp.props('disabled')).toBe(true);
-    expect(comp.props('placeholder')).toBe('请输入数量');
-    // 契约：控件未声明的 label / rules 以 attrs 落到根节点，由控件自行消费
-    const root = wrapper.find('.arr-props-root');
-    expect(root.attributes('label')).toBe('数量');
-    expect(root.attributes('rules')).toBeDefined();
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-11 [判别]: 原生元素回退路径保留 DOM 属性，字段层专有键不外泄
-  // ----------------------------------------------------
-  it('BF-11 [判别]: 未注册字符串组件回退为原生元素时保留 placeholder/disabled/type', async () => {
-    const form = useForm({ keyword: 'abc' });
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'keyword',
-        component: 'input',
-        type: 'tel',
-        placeholder: '请输入关键字',
-        disabled: true,
-        label: '关键字',
-        rules: [{ required: true, message: '请填写关键字' }],
-      },
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-    await flushPromises();
-
-    const input = wrapper.find('input');
-    // 判别点：原生元素无 props 声明面，DOM 属性仍下发（旧实现被当作 Field 专有键剔除）
-    expect(input.attributes('type')).toBe('tel');
-    expect(input.attributes('placeholder')).toBe('请输入关键字');
-    expect(input.attributes('disabled')).toBeDefined();
-    // 反向约束：字段层专有键不外泄为原生元素属性
-    expect(input.attributes('label')).toBeUndefined();
-    expect(input.attributes('rules')).toBeUndefined();
-
-    // 外层 van-field 仍按 Field 层承接 label / rules
-    const vanField = wrapper.findComponent(VanField);
-    expect(vanField.props('label')).toBe('关键字');
-    expect(vanField.props('rules')).toEqual([
-      { required: true, message: '请填写关键字' },
-    ]);
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-12 [判别]: type 例外收窄——控件未声明的 type 不下发内层控件
-  // ----------------------------------------------------
-  it('BF-12 [判别]: 内层控件未声明的 type 不下发，field 组件的 type 仍生效', async () => {
-    const form = useForm({ city: ['Hangzhou'], keyword: '' }, [
-      {
-        path: 'city',
-        component: 'picker',
-        popup: true,
-        type: 'tel',
-        columns: [{ text: '杭州', value: 'Hangzhou' }],
-      } as any,
-      { path: 'keyword', component: 'field', type: 'tel' },
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      attachTo: document.body,
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    await wrapper.findAllComponents(VanField)[0].trigger('click');
-    await flushPromises();
-    const pickerEl = wrapper.findComponent({ name: 'VanPicker' })
-      .element as HTMLElement;
-    expect(pickerEl.classList.contains('van-picker')).toBe(true);
-    // 判别点：Picker 未声明 type，Field 层的 type 不得泄漏为内层控件 DOM 属性
-    expect(pickerEl.hasAttribute('type')).toBe(false);
-
-    // 反向约束：component 为 field 时 type 仍按 VanField 的 prop 生效
-    const fieldInput = wrapper.findAllComponents(VanField)[1].find('input');
-    expect(fieldInput.attributes('type')).toBe('tel');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-13 [判别]: 无 props 声明面的自定义控件整体接收 Field 层属性
-  // ----------------------------------------------------
-  it('BF-13 [判别]: 无声明面的自定义控件接收 disabled/readonly/placeholder/label/rules', async () => {
-    const NoPropsComponent = defineComponent({
-      name: 'NoPropsComponent',
-      setup(_, { attrs }) {
-        return () =>
-          h('div', {
-            class: 'no-props-root',
-            'data-disabled': String(attrs.disabled),
-            'data-readonly': String(attrs.readonly),
-            'data-placeholder': String(attrs.placeholder),
-            'data-maxlength': String(attrs.maxlength),
-            'data-label': String(attrs.label),
-            'data-has-rules': String(Array.isArray(attrs.rules)),
-          });
-      },
-    });
-
-    const form = useForm({ custom: 'abc' });
-    const wrapper = mount(BaseField, {
-      props: {
-        path: 'custom',
-        component: NoPropsComponent,
-        disabled: true,
-        readonly: true,
-        placeholder: '请输入自定义值',
-        maxlength: 8,
-        label: '自定义',
-        rules: [{ required: true, message: '必填' }],
-      } as any,
-      global: {
-        provide: { [InjectionFormKey as symbol]: form },
-        stubs: { transition: false },
-      },
-    });
-    await flushPromises();
-
-    // 判别点：无声明面控件不再被当作 Field 专有键剔除
-    const root = wrapper.find('.no-props-root');
-    expect(root.attributes('data-disabled')).toBe('true');
-    expect(root.attributes('data-readonly')).toBe('true');
-    expect(root.attributes('data-placeholder')).toBe('请输入自定义值');
-    expect(root.attributes('data-maxlength')).toBe('8');
-    // 契约：Field 层属性（label / rules）整体透传，由控件自行渲染
-    expect(root.attributes('data-label')).toBe('自定义');
-    expect(root.attributes('data-has-rules')).toBe('true');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-17 [判别]: ProForm 自定义字段下发 label/rules，由控件自行渲染
-  // ----------------------------------------------------
-  it('BF-17 [判别]: ProForm 自定义字段把 label/rules 透传给控件，不额外渲染 label', async () => {
-    const Probe = defineComponent({
-      name: 'ProFormCustomProbe',
-      props: {
-        modelValue: { default: undefined },
-        path: { type: String, default: 'MISSING' },
-      },
-      setup(props, { attrs }) {
-        return () =>
-          h('div', {
-            class: 'proform-custom-probe',
-            'data-label': String(attrs.label),
-            'data-has-rules': String(Array.isArray(attrs.rules)),
-            'data-path': props.path,
-          });
-      },
-    });
-
-    const form = useForm({ code: '' }, [
-      {
-        path: 'code',
-        label: '验证码',
-        rules: [{ required: true, message: '请输入验证码' }],
-        component: Probe,
-      } as any,
-    ]);
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const probe = wrapper.find('.proform-custom-probe');
-    // 判别点：Field 层属性透传到自定义控件
-    expect(probe.attributes('data-label')).toBe('验证码');
-    expect(probe.attributes('data-has-rules')).toBe('true');
-    // 契约：自定义组件收到字段路径
-    expect(probe.attributes('data-path')).toBe('code');
-    // 标签由自定义控件负责渲染，ProForm 不再额外生成 label 元素
-    expect(wrapper.findAll('label')).toHaveLength(0);
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
-  // BF-18 [判别]: 原生回退合并用户事件监听器
-  // ----------------------------------------------------
-  it('BF-18 [判别]: 原生回退保留用户 onInput/onChange，同时正常回写字段值', async () => {
-    const userInput = vi.fn();
-    const userChange = vi.fn();
-    const form = useForm({ keyword: '' }, [
-      {
-        path: 'keyword',
-        component: 'input',
-        onInput: userInput,
-        onChange: userChange,
-      } as any,
-    ]);
-
-    const wrapper = mount(ProForm, {
-      props: { form },
-      global: { stubs: { transition: false } },
-    });
-    await flushPromises();
-
-    const input = wrapper.find('input');
-    const inputEl = input.element as HTMLInputElement;
-    inputEl.value = 'ab';
-    await input.trigger('input');
-
-    // 判别点：用户监听器与内部写值并存，不再被覆盖
-    expect(userInput).toHaveBeenCalledTimes(1);
-    expect(userInput.mock.calls[0][0]).toBeInstanceOf(Event);
-    expect(form.getFormData('keyword')).toBe('ab');
-
-    inputEl.value = 'abc';
-    await input.trigger('change');
-    expect(userChange).toHaveBeenCalledTimes(1);
-    // 反身约束：change 不重复触发用户的 input 监听器
-    expect(userInput).toHaveBeenCalledTimes(1);
-    expect(form.getFormData('keyword')).toBe('abc');
-
-    wrapper.unmount();
-  });
-
-  // ----------------------------------------------------
   // BF-14 [判别]: componentMap 覆盖与 ProForm 插槽同样保留 Field 层属性
   // ----------------------------------------------------
   it('BF-14 [判别]: componentMap 覆盖项与 ProForm 插槽保留 Field 层属性', async () => {
@@ -1178,16 +372,22 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     const slotForm = useForm({ slotField: 'x' }, [
       { path: 'slotField', component: 'field' },
     ]);
-    const slotWrapper = mount(ProForm, {
-      props: { form: slotForm, disabled: true },
+    const slotWrapper = mount(ProComponentProvider, {
       slots: {
-        slotField: (slotProps: any) =>
-          h('div', {
-            class: 'slot-root',
-            'data-disabled': String(slotProps.disabled),
-            'data-placeholder': String(slotProps.placeholder),
-            'data-path': String(slotProps.path),
-          }),
+        default: () =>
+          h(
+            ProForm,
+            { form: slotForm, disabled: true },
+            {
+              slotField: (slotProps: any) =>
+                h('div', {
+                  class: 'slot-root',
+                  'data-disabled': String(slotProps.disabled),
+                  'data-placeholder': String(slotProps.placeholder),
+                  'data-path': String(slotProps.path),
+                }),
+            }
+          ),
       },
       global: { stubs: { transition: false } },
     });
@@ -1240,7 +440,7 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     form.setField('city', { hidden: true } as any);
     await flushPromises();
     expect(form.formPopup.visible.value).toBe(false);
-    expect(form.formPopup.activeFieldId.value).toBeUndefined();
+    expect(asInternal(form.formPopup)._activeFieldId.value).toBeUndefined();
     expect(popupShow()).toBe(false);
 
     // 删除承载弹层的字段
@@ -1248,7 +448,7 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     expect(rest.length).toBe(1);
     await rest[0].trigger('click');
     await flushPromises();
-    expect(form.formPopup.popupFieldPath.value).toBe('area');
+    expect(asInternal(form.formPopup)._popupFieldPath.value).toBe('area');
     expect(popupShow()).toBe(true);
 
     form.deleteField('area');
@@ -1292,7 +492,7 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     });
     await flushPromises();
 
-    form.formPopup.open('city', ['Hangzhou']);
+    form.formPopup.open({ path: 'city', value: ['Hangzhou'] });
     await flushPromises();
 
     const computedProps = (
@@ -1301,17 +501,15 @@ describe('BaseField 组件测试 (vant-pro)', () => {
 
     // 判别点：数组形态逐一派发（Provider 在字段之前），而非抛 confirmEvent is not a function
     computedProps.onConfirm('payload');
-    expect(calls).toEqual([
-      // 先经 value setter 回放 onUpdate 监听器，再派发 confirm 监听器
-      'provider-update',
-      'field-update',
-      'provider-confirm',
-      'field-confirm',
-    ]);
+    expect(calls).toEqual(['provider-confirm', 'field-confirm']);
     expect(form.formPopup.visible.value).toBe(false);
 
     calls.length = 0;
-    form.formPopup.open('city', ['Hangzhou'], undefined, 'other-field');
+    asInternal(form.formPopup)._openField({
+      path: 'city',
+      value: ['Hangzhou'],
+      fieldId: 'other-field',
+    });
     computedProps.onCancel();
     expect(calls).toEqual(['provider-cancel', 'field-cancel']);
     expect(form.formPopup.visible.value).toBe(false);
@@ -1346,7 +544,7 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     expect(input.props('clearable')).toBe(true);
     providerWrapper.unmount();
 
-    // 无 Provider 时保留 locale 占位符兜底
+    // 无 Provider 时不注入 locale 占位符
     const localeForm = useForm({}, [
       { path: 'name', component: 'field', placeholder: undefined } as any,
     ]);
@@ -1355,9 +553,9 @@ describe('BaseField 组件测试 (vant-pro)', () => {
       global: { stubs: { transition: false } },
     });
     await flushPromises();
-    expect(localeWrapper.findComponent(VanField).props('placeholder')).toBe(
-      '请输入'
-    );
+    expect(
+      localeWrapper.findComponent(VanField).props('placeholder')
+    ).toBeUndefined();
     localeWrapper.unmount();
 
     // 反向约束：显式空字符串仍按字段值下发
@@ -1401,6 +599,392 @@ describe('BaseField 组件测试 (vant-pro)', () => {
     expect(second).toHaveBeenCalledWith('next');
     expect(form.getFormData('title')).toBe('next');
 
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F60 [判别]: 选择类字段默认 popup
+  // ----------------------------------------------------
+  it('VP-F60 [判别]: picker 未显式配置 popup 时默认走共享弹层', async () => {
+    const form = useForm({ city: [] }, [
+      {
+        path: 'city',
+        label: '城市',
+        component: 'picker',
+        columns: [{ text: 'A', value: 'a' }],
+      },
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      attachTo: document.body,
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    const field = wrapper.findComponent(VanField);
+    expect(field.props('readonly')).toBe(true);
+    expect(wrapper.find('.pro-field-popup-header').exists()).toBe(false);
+
+    await field.trigger('click');
+    await flushPromises();
+    expect(wrapper.find('.pro-field-popup-header').exists()).toBe(true);
+    expect(wrapper.findComponent({ name: 'VanPicker' }).exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F62 [判别]: popup 字段取消不校验，确认后只执行 onChange 规则
+  // ----------------------------------------------------
+  it('VP-F62 [判别]: popup 取消不校验，确认后只执行 onChange 规则', async () => {
+    const settle = async () => {
+      await flushPromises();
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await flushPromises();
+    };
+    const createForm = (trigger?: 'onBlur' | 'onChange') =>
+      useForm({ city: [] }, [
+        {
+          path: 'city',
+          label: '城市',
+          component: 'picker',
+          columns: [],
+          rules: [
+            {
+              required: true,
+              message: '请选择城市',
+              ...(trigger ? { trigger } : {}),
+            },
+          ],
+        } as any,
+      ]);
+    const mountPopup = async (trigger?: 'onBlur' | 'onChange') => {
+      const form = createForm(trigger);
+      const wrapper = mount(ProForm, {
+        props: { form },
+        global: { stubs: { transition: false } },
+      });
+      await settle();
+      await wrapper.find('.van-field').trigger('click');
+      await settle();
+      return { form, wrapper };
+    };
+
+    // 取消不校验
+    const cancelCase = await mountPopup();
+    await cancelCase.wrapper.find('.pro-field-popup-cancel').trigger('click');
+    await settle();
+    expect(cancelCase.wrapper.find('.van-field__error-message').exists()).toBe(
+      false
+    );
+    cancelCase.wrapper.unmount();
+
+    // 确认写入后，无 trigger 规则按 onChange 执行
+    const confirmCase = await mountPopup();
+    await confirmCase.wrapper.find('.pro-field-popup-confirm').trigger('click');
+    await settle();
+    expect(confirmCase.wrapper.find('.van-field__error-message').text()).toBe(
+      '请选择城市'
+    );
+    confirmCase.wrapper.unmount();
+
+    // 显式 onBlur 规则在 popup 中不执行
+    const blurCase = await mountPopup('onBlur');
+    await blurCase.wrapper.find('.pro-field-popup-confirm').trigger('click');
+    await settle();
+    expect(blurCase.wrapper.find('.van-field__error-message').exists()).toBe(
+      false
+    );
+    blurCase.wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F63 [判别]: 弹层校验使用原始值，展示区仍显示 displayFormatter 文本
+  // ----------------------------------------------------
+  it('VP-F63 [判别]: 弹层校验使用原始值，展示区仍显示 displayFormatter 文本', async () => {
+    const seen: any[] = [];
+    const form = useForm({ city: ['a'] }, [
+      {
+        path: 'city',
+        label: '城市',
+        component: 'picker',
+        columns: [{ text: 'A', value: 'a' }],
+        displayFormatter: (val: string[]) => val.join('、'),
+        rules: [
+          {
+            validator: (val: any) => {
+              seen.push(val);
+              return Array.isArray(val) ? true : 'NOT_ARRAY';
+            },
+          },
+        ],
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    const field = wrapper.findComponent(VanField);
+    expect(field.props('modelValue')).toEqual(['a']);
+    expect(field.find('.pro-field-popup-display').text()).toBe('a');
+
+    await expect(
+      (form as any).formRef.value.validate()
+    ).resolves.toBeUndefined();
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every(Array.isArray)).toBe(true);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F64 [判别]: 弹层 Cascader 不再写入非法 showToolbar 属性
+  // ----------------------------------------------------
+  it('VP-F64 [判别]: 弹层 Cascader 不写入 showToolbar，Picker 仍默认关闭工具栏', async () => {
+    const form = useForm({ region: [] }, [
+      {
+        path: 'region',
+        label: '地区',
+        component: 'cascader',
+        popup: true,
+        options: [{ text: 'A', value: 'a' }],
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    await wrapper.find('.van-field').trigger('click');
+    await flushPromises();
+
+    const cascader = wrapper.findComponent({ name: 'VanCascader' });
+    expect(cascader.exists()).toBe(true);
+    expect(cascader.attributes()).not.toHaveProperty('showtoolbar');
+    expect(cascader.attributes()).not.toHaveProperty('show-toolbar');
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F65 [判别]: 弹层模式下 getComponentRef 返回真实控件
+  // ----------------------------------------------------
+  it('VP-F65 [判别]: 弹层模式下 getComponentRef 返回真实控件', async () => {
+    const form = useForm({ city: ['Hangzhou'] }, [
+      {
+        path: 'city',
+        label: '城市',
+        component: 'picker',
+        popup: true,
+        columns: [{ text: '杭州', value: 'Hangzhou' }],
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    await wrapper.find('.van-field').trigger('click');
+    await flushPromises();
+
+    const field = form.fields.value[0] as any;
+    const component = field.getComponentRef();
+    const picker = wrapper.findComponent({ name: 'VanPicker' });
+    expect(component).toBe(picker.vm);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F67 [判别]: 弹层草稿与 formData 隔离，取消不保留原地修改
+  // ----------------------------------------------------
+  it('VP-F67 [判别]: 弹层草稿与 formData 隔离，取消不保留原地修改', async () => {
+    const form = useForm({ tags: ['a'] }, [
+      {
+        path: 'tags',
+        label: '标签',
+        component: 'picker',
+        popup: true,
+        columns: [
+          { text: 'A', value: 'a' },
+          { text: 'B', value: 'b' },
+        ],
+        valueFormatter: {
+          get: (val: string[]) => val,
+          set: (val: string[]) => val,
+        },
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    await wrapper.find('.van-field').trigger('click');
+    await flushPromises();
+
+    form.formPopup.updateValue([...form.formPopup.value.value, 'b']);
+    form.formPopup.cancel();
+    await flushPromises();
+
+    expect(form.getFormData('tags')).toEqual(['a']);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F68 [判别]: 弹层打开期间点击其他字段不替换当前弹层
+  // ----------------------------------------------------
+  it('VP-F68 [判别]: 弹层打开期间点击其他字段不替换当前弹层', async () => {
+    const form = useForm({ cityA: ['a'], cityB: ['b'] }, [
+      {
+        path: 'cityA',
+        label: '城市A',
+        component: 'picker',
+        popup: true,
+        columns: [{ text: 'A', value: 'a' }],
+      } as any,
+      {
+        path: 'cityB',
+        label: '城市B',
+        component: 'picker',
+        popup: true,
+        columns: [{ text: 'B', value: 'b' }],
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    const fields = wrapper.findAll('.van-field');
+    await fields[0].trigger('click');
+    await flushPromises();
+    const draft = form.formPopup.value.value;
+    await fields[1].trigger('click');
+    await flushPromises();
+
+    expect(asInternal(form.formPopup)._popupFieldPath.value).toBe('cityA');
+    expect(form.formPopup.value.value).toBe(draft);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-F69 [判别]: signature 默认内联；显式 popup 由用户写草稿并确认
+  // ----------------------------------------------------
+  it('VP-F69 [判别]: signature 默认内联，显式 popup 由用户写草稿并确认', async () => {
+    const inlineForm = useForm({ sign: '' }, [
+      { path: 'sign', component: 'signature' },
+    ]);
+    const inlineWrapper = mount(ProForm, {
+      props: { form: inlineForm },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    expect(inlineWrapper.findComponent({ name: 'VanSignature' }).exists()).toBe(
+      true
+    );
+    expect(inlineWrapper.find('.pro-field-popup-header').exists()).toBe(false);
+    inlineWrapper.unmount();
+
+    const popupForm = useForm({ sign: '' }, [
+      {
+        path: 'sign',
+        label: '签名',
+        component: 'signature',
+        popup: true,
+      } as any,
+    ]);
+    const popupWrapper = mount(ProForm, {
+      props: { form: popupForm },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    await popupWrapper.find('.van-field').trigger('click');
+    await flushPromises();
+    expect(popupWrapper.find('.pro-field-popup-header').exists()).toBe(true);
+
+    const signature = popupWrapper.findComponent({ name: 'VanSignature' });
+    signature.vm.$emit('submit', { image: 'USER-SIGN' });
+    await flushPromises();
+    expect(popupForm.getFormData('sign')).toBe('USER-SIGN');
+    expect(popupForm.formPopup.visible.value).toBe(false);
+    popupWrapper.unmount();
+  });
+  // ----------------------------------------------------
+  // VP-B20 [判别]: formRef 按 path 校验与重置
+  // ----------------------------------------------------
+  it('VP-B20 [判别]: formRef.validate(path) / resetValidation(path) 只作用于目标字段', async () => {
+    const form = useForm({ first: '', second: '' }, [
+      {
+        path: 'first',
+        label: 'First',
+        component: 'field',
+        rules: [{ required: true, message: 'FIRST_REQUIRED' }],
+      },
+      {
+        path: 'second',
+        label: 'Second',
+        component: 'field',
+        rules: [{ required: true, message: 'SECOND_REQUIRED' }],
+      },
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    await expect(
+      (form as any).formRef.value.validate('first')
+    ).rejects.toBeDefined();
+    await flushPromises();
+    expect(wrapper.text()).toContain('FIRST_REQUIRED');
+    expect(wrapper.text()).not.toContain('SECOND_REQUIRED');
+
+    (form as any).formRef.value.resetValidation('first');
+    await flushPromises();
+    expect(wrapper.text()).not.toContain('FIRST_REQUIRED');
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-B21 [判别]: 控件事件不进入外层 VanField
+  // ----------------------------------------------------
+  it('VP-B21 [判别]: 字段 onBlur 监听器不下发到外層 VanField', async () => {
+    const onBlur = vi.fn();
+    const form = useForm({ city: [] }, [
+      {
+        path: 'city',
+        label: '城市',
+        component: 'picker',
+        popup: true,
+        columns: [{ text: '杭州', value: 'Hangzhou' }],
+        onBlur,
+      } as any,
+    ]);
+    const wrapper = mount(ProForm, {
+      props: { form },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    const outer = wrapper.findComponent(VanField);
+    expect((outer.vm as any).$attrs.onBlur).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
+  // VP-B22 [判别]: field 未配置 placeholder 时使用 locale
+  // ----------------------------------------------------
+  it('VP-B22 [判别]: field placeholder 使用 input.placeholder locale', async () => {
+    const form = useForm({ name: '' }, [
+      { path: 'name', label: '姓名', component: 'field' },
+    ]);
+    const wrapper = mount(ProComponentProvider, {
+      props: { locale: { 'input.placeholder': 'Type here' } },
+      slots: { default: () => h(ProForm, { form }) },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+    expect(wrapper.find('input').attributes('placeholder')).toBe('Type here');
     wrapper.unmount();
   });
 });

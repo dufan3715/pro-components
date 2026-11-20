@@ -58,10 +58,30 @@ export type { TooltipProps } from 'antdv-next';
 const _gridItemProps = (Col as any).props || {};
 const _formItemProps = (FormItem as any).props || {};
 
+let warnedGridPropsFallback = false;
+let warnedFormItemPropsFallback = false;
+
 /** 宿主 Col 的静态 props 快照（透传键名白名单用） */
-export const gridItemProps = () => _gridItemProps;
+export const gridItemProps = () => {
+  if (!Object.keys(_gridItemProps).length && !warnedGridPropsFallback) {
+    warnedGridPropsFallback = true;
+    console.warn(
+      '[pro-components] 宿主 Col 未暴露静态 props，字段栅格属性分流不做键名限定。'
+    );
+  }
+  return _gridItemProps;
+};
+
 /** 宿主 FormItem 的静态 props 快照（透传键名白名单用） */
-export const formItemProps = () => _formItemProps;
+export const formItemProps = () => {
+  if (!Object.keys(_formItemProps).length && !warnedFormItemPropsFallback) {
+    warnedFormItemPropsFallback = true;
+    console.warn(
+      '[pro-components] 宿主 FormItem 未暴露静态 props，字段表单项属性分流不做键名限定。'
+    );
+  }
+  return _formItemProps;
+};
 
 /*
  * 宿主 Table 事件型透传键：由宿主 emits（change / scroll / update:expandedRowKeys）推导，

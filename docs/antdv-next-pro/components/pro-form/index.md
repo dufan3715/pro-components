@@ -2,6 +2,8 @@
 
 基于 antdv-next Form 的高级表单封装，通过 Schema 配置驱动，内置常用输入组件，支持响应式属性、Grid 布局、嵌套字段、自定义组件等。
 
+> **演示环境**：本页示例运行在对应包的 `ProComponentProvider` 下，因此会展示内置默认占位符与组件默认值。复制示例到项目时，请同样使用 `ProComponentProvider` 包裹 `ProForm`；未使用 Provider 时不会注入这些默认文案。
+
 ## 何时使用
 
 - 需要通过配置生成表单而不是编写大量模板代码
@@ -280,3 +282,15 @@ declare module '@qin-ui/antdv-next-pro' {
 | `prependField(path, field, options?)` | `-`                              | 在指定字段前插入，传 `undefined` 在开头插入                             |
 | `getParentField(path, options?)`      | `-`                              | 获取字段父级，一级字段返回虚拟根容器                                    |
 | `formRef`                             | `Ref<FormInstance \| undefined>` | antdv-next `FormInstance` 引用，可调用 `validate`、`resetFields` 等方法 |
+
+## 使用示例
+
+- [基础表单](./demos/basic/)
+- [复杂表单](./demos/complex/)
+- [使用自定义组件](./demos/custom-component/)
+- [处理逻辑联动](./demos/linkage/)
+- [全部组件](./demos/all-components/)
+- [高级：拓展、覆盖组件](./demos/advanced-component-typing/)
+- [容器扩展](./demos/extension-containers/)
+- [嵌套字段](./demos/extension-nested-fields/)
+- [属性与样式标记](./demos/extension-attrs-styles/)

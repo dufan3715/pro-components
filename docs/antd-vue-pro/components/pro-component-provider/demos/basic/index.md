@@ -22,7 +22,9 @@ import Demo from './demo.vue'
 ### 示例展示
 
 <br />
-<Demo />
+<div class="demo-scroll vp-raw">
+  <Demo />
+</div>
 
 ### 代码实现
 

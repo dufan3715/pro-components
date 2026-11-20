@@ -6,15 +6,17 @@
 import Demo from './demo.vue'
 </script>
 
-### 表单展示
+## 表单展示
 
 <br />
-<Demo />
+<div class="vp-raw">
+  <Demo />
+</div>
 
-### 代码实现
+## 代码实现
 
 <<< ./demo.vue
 
-### CustomInput 代码实现
+## CustomInput 代码实现
 
 <<< ./CustomInput.vue

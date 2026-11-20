@@ -1,5 +1,20 @@
 # @qin-ui/pro-components-core
 
+## 2.2.2
+
+### Patch Changes
+
+- - `useFormRef.setFormRef` 类型接受 `null` / `undefined` 并归一为空引用；
+  - antd-vue-pro 列控同步过滤 `type: 'index'` 列，BaseFormItem 补充 `path` DOM 属性边界说明；
+  - element-plus-pro 移除未使用的 `localePacks` re-export。
+- ### 修复
+  - 补充 `field.clear` / `field.popup.confirm` / `field.popup.cancel` 三套语言包 key（zh-CN / zh-TW / en-US），供 vant-pro 弹层操作栏与字段清空文案使用
+
+- - `useSearchFormExpand` 仅在组件 setup 内建立观察与测量，并补充 DOM 渲染约定边界说明；
+  - antd-vue-pro `resizeColumn` 监听器支持数组形态，逐一回放并统一还原原始列；
+  - element-plus-pro 列控写回保留原始列 key，括号路径 key 可正确命中 `setColumn`；
+  - 移除 antdv-next-mobile-pro FieldDisplay 中与 FieldClear 冲突的死样式。
+
 ## 2.2.1
 
 ### Patch Changes

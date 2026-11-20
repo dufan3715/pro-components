@@ -33,6 +33,12 @@ const pkgConfig: Record<
     docUrl: 'https://vant-ui.com',
     skillDesc: 'Field 配置',
   },
+  'antdv-next-mobile-pro': {
+    uiLibDesc: '基于 antdv-next mobile 的 Schema 驱动移动端表单组件库',
+    docLibName: 'antdv-next mobile',
+    docUrl: 'https://m.antdv-next.com',
+    skillDesc: 'Field 配置',
+  },
 };
 
 function main() {

@@ -56,7 +56,6 @@ import {
 import { useForm } from '../../hooks/useForm';
 import { getInitProps, warnUnknownComponent } from './utils';
 import { resolveEffectiveDisabled } from '../../utils/disabled';
-import { useLocale } from '../../../../locale';
 
 const cloneDeepIfObject = (val: unknown) =>
   // 原始值直接传递，引用值克隆快照
@@ -74,8 +73,6 @@ const props = withDefaults(defineProps<Props>(), {
   component: undefined,
   path: '',
 });
-
-const { t } = useLocale();
 
 const form = useForm(false);
 
@@ -101,6 +98,13 @@ const baseInjectConfig = baseConfigKey
   : undefined;
 const subtypeInjectConfig = subtypeConfigKey
   ? getInjectConfig(subtypeConfigKey)
+  : undefined;
+
+const baseInjectProps = baseInjectConfig
+  ? inject(baseInjectConfig.injectionKey as any, baseInjectConfig.default)
+  : undefined;
+const subtypeInjectProps = subtypeInjectConfig
+  ? inject(subtypeInjectConfig.injectionKey as any, subtypeInjectConfig.default)
   : undefined;
 // 全量 componentVars：运行期新增的自定义组件键由此兜底读取
 const componentVars = inject(INJECT_COMPONENT_VARS, undefined);
@@ -157,8 +161,8 @@ const parentDisabled = useDisabledContext();
 const groupedAttrs = computed(() => {
   // 库内置默认（基础键 → 子类型键）之后再铺项目配置，项目配置始终覆盖库默认
   const currentInjectProps = {
-    ...getObject(baseInjectConfig?.default),
-    ...getObject(subtypeInjectConfig?.default),
+    ...getObject(toValue(baseInjectProps)),
+    ...getObject(toValue(subtypeInjectProps)),
     ...getObject(toValue(componentVars)?.[baseConfigKey]),
     ...getObject(toValue(componentVars)?.[subtypeConfigKey]),
   };
@@ -167,8 +171,7 @@ const groupedAttrs = computed(() => {
       component: props.component,
       picker: attrs.picker,
     } as Field,
-    currentInjectProps,
-    t
+    currentInjectProps
   );
   const effectiveModelProp = attrs.modelProp ?? initProps.modelProp ?? 'value';
   const effectiveDisabled = resolveEffectiveDisabled(

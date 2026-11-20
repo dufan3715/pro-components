@@ -83,7 +83,8 @@ export type Table<
    * 列配置数组（Vue ref）
    *
    * @description 元素级写入（`push` / `splice` / 下标赋值）仅支持可扩展列对象；冻结 / 密封列
-   * 请通过初始 `columns`、`setColumn`、`appendColumn` / `prependColumn` 传入，这些入口会复制并补齐 `key`
+   * 请通过初始 `columns`、`setColumn`、`appendColumn` / `prependColumn` 传入，这些入口会复制并补齐 `key`。
+   * 读取该 ref 时会幂等补齐缺失 `key`（`__col_N`），首次读取分配，后续读取保持稳定
    */
   columns: Ref<Columns<T, C>>;
   /** 数据源数组（Vue ref） */
@@ -384,7 +385,7 @@ const useTable = <
       newPageParam = pa(pageParam);
     }
     // 白名单过滤：仅接受并保留 current/pageSize/total，未知 key 丢弃；部分更新语义（只写不删）
-    Object.assign(pageParam, pick(newPageParam, pageParamProperty as any));
+    Object.assign(pageParam, pick(newPageParam, pageParamProperty));
   };
 
   const searchForm = useForm<D>(

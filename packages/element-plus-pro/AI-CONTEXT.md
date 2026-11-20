@@ -64,7 +64,7 @@ import { ProForm, ProTable, useForm, useTable } from '@qin-ui/element-plus-pro';
 > `modelProp` 控制 v-model 绑定名，element-plus 默认 `'modelValue'`（即 `v-model`）。
 > `date-picker` 支持按 type 子类型分别预设：`date-picker.date` / `.dates` / `.daterange` / `.datetime` / `.datetimerange` / `.week` / `.month` / `.monthrange` / `.months` / `.year` / `.yearrange` / `.years`，范围类型自动生成 `startPlaceholder`/`endPlaceholder`；预设 key 在 setup 期定型，运行期变更 `type` 不会切换预设。
 > `checkbox-group` / `radio-group` / `slider` / `transfer` 无预设（`{}`）。
-> **占位符由 locale 兜底**：未显式设置 `placeholder` 时按组件类型自动生成（input 类 -> `input.placeholder`，select/cascader/tree-select 类 -> `select.placeholder`，日期/时间类 -> `date-picker.placeholder`，范围类型 -> `date-picker.start`/`date-picker.end` 等），语言随宿主组件库自动切换。
+> **占位符由 Provider 解析 `_localPlaceholderKey`**：INJECT_CONFIG 只保存 locale key；使用 ProComponentProvider 且未显式设置 `placeholder` 时按组件类型生成（input 类 -> `input.placeholder`，select/cascader/tree-select 类使用宿主 locale 默认值，日期/时间类 -> `date-picker.placeholder`，范围类型 -> `date-picker.start`/`date-picker.end` 等），语言随宿主组件库自动切换。
 
 ### 项目级覆盖层（写码前必查，实时生效）
 

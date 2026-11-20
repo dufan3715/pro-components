@@ -4,7 +4,7 @@ import { defineConfig, devices } from '@playwright/test';
 const allBrowsers = process.env.E2E_BROWSERS === 'all';
 
 /** 触摸上下文专属用例：Firefox 不支持 isMobile，跨浏览器任务中排除 */
-const TOUCH_SPEC = /vant-form-popup-touch/;
+const TOUCH_SPEC = /(vant-form-popup-touch|antdv-next-mobile-popup-touch)/;
 
 export default defineConfig({
   testDir: './e2e',

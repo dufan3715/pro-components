@@ -15,14 +15,15 @@
 
 ## 📦 组件库家族矩阵
 
-本项目采用 Monorepo 架构进行管理。目前已提供以下四个子包，覆盖移动端与桌面端主流 UI 生态：
+本项目采用 Monorepo 架构进行管理。目前已提供以下五个子包，覆盖移动端与桌面端主流 UI 生态：
 
-| 包名                           | 底层 UI 框架         | 目标平台    | 核心特性                                                                      | 说明文档                                             |
-| :----------------------------- | :------------------- | :---------- | :---------------------------------------------------------------------------- | :--------------------------------------------------- |
-| **`@qin-ui/antd-vue-pro`**     | Ant Design Vue (v4+) | 桌面端 (PC) | 基于 antdv 经典 API 封装，提供功能强大的 `ProForm` 与 `ProTable`              | [📖 查看文档](./packages/antd-vue-pro/README.md)     |
-| **`@qin-ui/antdv-next-pro`**   | antdv-next           | 桌面端 (PC) | 全新架构的 Schema 驱动，提供极致的类型推导与组件库插槽扩展能力                | [📖 查看文档](./packages/antdv-next-pro/README.md)   |
-| **`@qin-ui/element-plus-pro`** | Element Plus         | 桌面端 (PC) | 深度融合 Element Plus 风格协议，极轻量化的配置式表单与表格组件                | [📖 查看文档](./packages/element-plus-pro/README.md) |
-| **`@qin-ui/vant-pro`**         | Vant (v4+)           | 移动端 (H5) | 移动端优先，内置 Popup 弹窗型选择器（DatePicker、Area、Picker），支持嵌套分组 | [📖 查看文档](./packages/vant-pro/README.md)         |
+| 包名                                | 底层 UI 框架         | 目标平台    | 核心特性                                                                      | 说明文档                                                  |
+| :---------------------------------- | :------------------- | :---------- | :---------------------------------------------------------------------------- | :-------------------------------------------------------- |
+| **`@qin-ui/antd-vue-pro`**          | Ant Design Vue (v4+) | 桌面端 (PC) | 基于 antdv 经典 API 封装，提供功能强大的 `ProForm` 与 `ProTable`              | [📖 查看文档](./packages/antd-vue-pro/README.md)          |
+| **`@qin-ui/antdv-next-pro`**        | antdv-next           | 桌面端 (PC) | 全新架构的 Schema 驱动，提供极致的类型推导与组件库插槽扩展能力                | [📖 查看文档](./packages/antdv-next-pro/README.md)        |
+| **`@qin-ui/element-plus-pro`**      | Element Plus         | 桌面端 (PC) | 深度融合 Element Plus 风格协议，极轻量化的配置式表单与表格组件                | [📖 查看文档](./packages/element-plus-pro/README.md)      |
+| **`@qin-ui/vant-pro`**              | Vant (v4+)           | 移动端 (H5) | 移动端优先，内置 Popup 弹窗型选择器（DatePicker、Area、Picker），支持嵌套分组 | [📖 查看文档](./packages/vant-pro/README.md)              |
+| **`@qin-ui/antdv-next-mobile-pro`** | antdv-next mobile    | 移动端 (H5) | 与 antdv-next 同构的移动端 API，复用宿主单元格布局，支持字段级 `popup` 弹层   | [📖 查看文档](./packages/antdv-next-mobile-pro/README.md) |
 
 ---
 
@@ -34,6 +35,7 @@ pro-components/
 │   ├── core/                  # 公共核心逻辑/工具方法
 │   ├── antd-vue-pro/          # 基于 Ant Design Vue 的 Pro 组件
 │   ├── antdv-next-pro/        # 基于 antdv-next 的 Pro 组件
+│   ├── antdv-next-mobile-pro/ # 基于 antdv-next mobile 的移动端 Pro 组件
 │   ├── element-plus-pro/      # 基于 Element Plus 的 Pro 组件
 │   └── vant-pro/              # 基于 Vant 的移动端 Pro 组件
 ├── examples/                  # 组件开发与演示示例项目

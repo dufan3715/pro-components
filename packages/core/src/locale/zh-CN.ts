@@ -19,4 +19,7 @@ export default {
   // 表单字段占位符
   'input.placeholder': '请输入',
   'select.placeholder': '请选择',
+  'field.clear': '清除',
+  'field.popup.confirm': '确认',
+  'field.popup.cancel': '取消',
 } as const;

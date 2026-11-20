@@ -71,7 +71,7 @@ export interface UseFieldsReturn<
   /**
    * 获取字段配置（返回活引用，`Readonly` 仅为类型约定）
    *
-   * @param path - 字段路径或查找函数
+   * @param path - 字段路径或查找函数；空字符串不命中任何字段
    * @param [options.all=false] - `true` 返回全部匹配的数组（无匹配为 `[]`）；默认返回第一个（无匹配为 `undefined`）
    * @returns 匹配到的字段配置
    */
@@ -88,7 +88,7 @@ export interface UseFieldsReturn<
   /**
    * 更新字段配置
    *
-   * @param path - 字段路径或查找函数
+   * @param path - 字段路径或查找函数；空字符串不命中任何字段
    * @param field - 新配置或基于旧配置的更新函数（返回假值时跳过该次更新）
    * @param [options.updateType='merge'] - `merge` 合并 / `rewrite` 覆盖
    * @param [options.all] - 是否更新全部匹配（函数匹配默认 `true`，路径匹配默认 `false`）
@@ -104,7 +104,7 @@ export interface UseFieldsReturn<
   /**
    * 删除字段配置
    *
-   * @param path - 字段路径或查找函数
+   * @param path - 字段路径或查找函数；空字符串不命中任何字段
    * @param [options.all] - 是否删除全部匹配（函数匹配默认 `true`，路径匹配默认 `false`）
    */
   deleteField(

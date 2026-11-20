@@ -9,7 +9,7 @@ export interface UseFormRefReturn<F = any> {
   formRef: Ref<F | undefined>;
 
   /** 绑定表单组件实例（由组件 ref 自动调用；卸载时传入 null 清空） */
-  setFormRef: (inst: F) => void;
+  setFormRef: (inst: F | null | undefined) => void;
 }
 
 /**
@@ -24,8 +24,8 @@ export interface UseFormRefReturn<F = any> {
 const useFormRef = <F = any>(): UseFormRefReturn<F> => {
   const formRef = ref<F>();
 
-  const setFormRef = (inst: F) => {
-    formRef.value = inst;
+  const setFormRef = (inst: F | null | undefined) => {
+    formRef.value = inst ?? undefined;
   };
 
   return { formRef, setFormRef };

@@ -44,30 +44,50 @@ import {
   callListeners,
   cloneDeep,
   getObject,
+  isPlainObject,
   omitBy,
   useReactiveAttrs,
 } from '../../../../shared/core';
-import type { Field as FieldType } from '../../types';
+import type {
+  DisplayRenderContext,
+  Field as FieldType,
+  FieldPopupConfig,
+  SlotComponentType,
+} from '../../types';
 import ContainerFragment from '../ContainerFragment/index.vue';
 import SlotComponent from '../SlotComponent/index.vue';
 import { componentMap, InjectionFormSlotsKey } from '../../constants';
 import {
   INJECT_COMPONENT_VARS,
   INJECT_COMPONENTS,
+  INJECT_CONFIG,
   getInjectConfig,
 } from '../../../component-provider/constants';
 import { useForm } from '../../hooks/useForm';
+import type { FormPopupInternal } from '../../hooks/useFormPopup';
 import { getInitProps, warnUnknownComponent } from './utils';
-import { useLocale } from '../../../../locale';
+import FieldDisplay from '../FieldDisplay/index.vue';
+import { formatDisplayValue } from '../../utils/display';
 import { Field as VanField } from '../../../../shared/ui';
 
 const cloneDeepIfObject = (val: unknown) =>
   // 原始值直接传递，引用值克隆快照
   typeof val === 'object' && val !== null ? cloneDeep(val) : val;
 
+/** 合并 Provider 与字段级 popup：对象逐键合并，布尔表示开关 */
+const mergePopupConfig = (base: unknown, override: unknown): unknown => {
+  if (override === undefined) return base;
+  if (override === true) return isPlainObject(base) ? base : true;
+  if (override === false) return false;
+  if (isPlainObject(base) && isPlainObject(override)) {
+    return { ...base, ...override };
+  }
+  return override;
+};
+
 defineOptions({ name: 'BaseField', inheritAttrs: false });
 
-const uiFieldPropKeys = new Set(Object.keys(VanField.props || {}));
+const hostFieldPropKeys = new Set(Object.keys(VanField.props || {}));
 
 type Props = {
   /** 组件名或组件对象 */
@@ -80,9 +100,10 @@ const props = withDefaults(defineProps<Props>(), {
   path: '',
 });
 
-const { t } = useLocale();
-
 const form = useForm(false);
+const formPopup = computed(
+  () => form?.formPopup as FormPopupInternal | undefined
+);
 /**
  * 全局默认配置：按组件名解析注入描述符；
  * 组件名仅取 setup 期初始值，运行期变更不切换 Provider 的默认值预设。
@@ -137,20 +158,7 @@ const value = computed({
 });
 
 // 字段实例唯一标识：复用组件实例 uid，用于弹层开启时的字段归属匹配
-const fieldUid = getCurrentInstance()!.uid;
-
-const popupCloseEventName = computed(() => {
-  let confirm = 'onConfirm';
-  let cancel = 'onCancel';
-  if (props.component === 'cascader') {
-    confirm = 'onFinish';
-    cancel = 'onClose';
-  } else if (props.component === 'signature') {
-    confirm = 'onSubmit';
-    cancel = 'onClear';
-  }
-  return { confirm, cancel };
-});
+const fieldInstanceId = getCurrentInstance()!.uid;
 
 // 从 ProForm 插槽注入的 slots 集合（优先级最高）
 const injectedFormSlots = inject(InjectionFormSlotsKey, undefined);
@@ -171,45 +179,15 @@ const is = computed(() => {
       customMap?.[props.component] || (componentMap as any)[props.component];
     if (resolved) return resolved;
     warnUnknownComponent(props.component);
-    return props.component;
+    return undefined;
   }
   return props.component;
 });
 
 /*
- * 原生元素回退（未注册的字符串 component，如 'input'）没有 props 声明面，
- * 按 DOM 属性名放行 Field 层同名键；字段层专有键（label/rules 等）仍从控件绑定中剔除
- */
-const nativeElementAttrKeys = new Set([
-  'type',
-  'name',
-  'id',
-  'value',
-  'placeholder',
-  'disabled',
-  'readonly',
-  'maxlength',
-  'min',
-  'max',
-  'size',
-  'title',
-  'required',
-  'autocomplete',
-  'autocapitalize',
-  'autocorrect',
-  'inputmode',
-  'spellcheck',
-  'enterkeyhint',
-  'autofocus',
-  'rows',
-]);
-
-/*
- * 内层控件声明的 props 键：对象式与数组式声明均取声明面；
- * 字符串目标（原生元素、未注册组件）按 DOM 属性名放行
+ * 内层控件声明的 props 键：对象式与数组式声明均取声明面
  */
 const getControlPropsKeys = (component: unknown): Set<string> => {
-  if (typeof component === 'string') return nativeElementAttrKeys;
   const declaredProps = (component as { props?: unknown } | undefined)?.props;
   return new Set(
     Array.isArray(declaredProps)
@@ -221,32 +199,29 @@ const getControlPropsKeys = (component: unknown): Set<string> => {
 /*
  * 控件目标类型：
  * - builtin：componentMap 内置组件，按声明面剔除未声明的 Field 层键
- * - native：原生元素回退，按 DOM 属性名放行
  * - custom：自定义组件对象、componentMap 覆盖项与 ProForm 插槽，Field 层属性整体透传
+ * - unknown：未注册字符串组件，不渲染控件
  */
-const controlKind = computed<'builtin' | 'native' | 'custom'>(() => {
+const controlKind = computed<'builtin' | 'custom' | 'unknown'>(() => {
   if (props.path && injectedFormSlots?.value?.[props.path]) return 'custom';
   if (typeof props.component !== 'string') return 'custom';
   const customMap = toValue(customComponents) as any;
   if (customMap?.[props.component]) return 'custom';
-  return (componentMap as any)[props.component] ? 'builtin' : 'native';
+  return (componentMap as any)[props.component] ? 'builtin' : 'unknown';
 });
-
-/*
- * 原生元素回退：动态 v-model 参数只对组件生效，原生元素按 value / checked + 输入事件绑定
- */
-const nativeInputType = computed(() => String(attrs.type ?? ''));
-const onNativeInput = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  value.value = target.type === 'checkbox' ? target.checked : target.value;
-};
 
 /*
  * 将注入的默认 props、外部传入的 attrs、field 配置合并为最终属性
  * 属性分为多类：组件绑定属性、Field UI 属性等
  */
 const groupedAttrs = computed(() => {
+  /* field 默认值作用于所有字段的外层属性；maxlength 仅属于输入类字段 */
+  const { maxlength: _fieldMaxlength, ...globalFieldProps } = {
+    ...(INJECT_CONFIG.field.default as Record<string, any>),
+    ...getObject(toValue(componentVars)?.['field']),
+  };
   const currentInjectProps = {
+    ...globalFieldProps,
     ...(toValue(rawInjectComponentProps) || {}),
     ...(typeof props.component === 'string'
       ? getObject(toValue(componentVars)?.[props.component])
@@ -257,8 +232,7 @@ const groupedAttrs = computed(() => {
       component: props.component,
       type: attrs.type,
     } as unknown as FieldType,
-    currentInjectProps,
-    t
+    currentInjectProps
   );
   // modelProp 取值：字段属性 > Provider 注入 > 默认 modelValue
   const modelPropName = attrs.modelProp ?? initProps.modelProp ?? 'modelValue';
@@ -279,48 +253,48 @@ const groupedAttrs = computed(() => {
     { disabled: effectiveDisabled },
     { class: attrs.componentClass, style: attrs.componentStyle },
     { modelProp: modelPropName }
-  ) as Required<FieldType>;
+  ) as Record<string, any>;
+  const resolvedPopup = mergePopupConfig(currentInjectProps.popup, attrs.popup);
 
   // prettier-ignore
-  const { valueFormatter, displayFormatter, modelProp, slots, fieldClass, fieldStyle, componentClass, componentStyle, componentContainer, popup, [modelPropName]: _modelVal, [`onUpdate:${modelPropName}`]: onUpdateValue, ...bindAttrs } = mergedProps as Record<string, any>;
+  const { valueFormatter, displayFormatter, displayRender, popupConfirmEventName, popupCancelEventName, popupConfirmPayload, modelProp, slots, fieldClass, fieldStyle, componentClass, componentStyle, componentContainer, popup: _popup, [modelPropName]: _modelVal, [`onUpdate:${modelPropName}`]: onUpdateValue, ...bindAttrs } = mergedProps as Record<string, any>;
+  const popup = resolvedPopup;
   /*
-   * 弹层提交语义：confirm 事件把 popupFieldValue 经 value setter 写入 formData 后关闭弹层
+   * 弹层提交语义：confirm 事件把草稿值经 value setter 写入 formData 后关闭弹层
    * cancel 直接关闭不写值；confirm/cancel 事件名按组件映射并合并字段/attrs 上的同名监听器
    */
+  const normalizedAttrs = { ...bindAttrs };
   if (popup) {
-    const {
-      [popupCloseEventName.value.confirm]: confirmEvent,
-      [popupCloseEventName.value.cancel]: cancelEvent,
-    } = bindAttrs as any;
-    Object.assign(bindAttrs, {
-      [popupCloseEventName.value.confirm]: (...args: any[]) => {
-        // Signature 无 v-model，签名图经 submit 事件载荷传出；其余组件取弹层当前值
-        const submitPayload = args[0];
-        const nextValue =
-          props.component === 'signature' && submitPayload?.image !== undefined
-            ? submitPayload.image
-            : form?.formPopup?.popupFieldValue?.value;
-        value.value = nextValue;
-        form?.formPopup?.close();
+    const confirmEventName = popupConfirmEventName || 'onConfirm';
+    const cancelEventName = popupCancelEventName || 'onCancel';
+    const { [confirmEventName]: confirmEvent, [cancelEventName]: cancelEvent } =
+      normalizedAttrs as any;
+    Object.assign(normalizedAttrs, {
+      [confirmEventName]: (...args: any[]) => {
+        const next = popupConfirmPayload?.(args);
+        if (next !== undefined) formPopup.value?.updateValue(next);
+        formPopup.value?.confirm();
         callListeners(confirmEvent, ...args);
       },
-      [popupCloseEventName.value.cancel]: (...args: any[]) => {
-        form?.formPopup?.close();
+      [cancelEventName]: (...args: any[]) => {
+        formPopup.value?.cancel();
         callListeners(cancelEvent, ...args);
       },
     });
   }
 
-  const fieldAttrs = Object.keys(bindAttrs).reduce(
+  const fieldAttrs = Object.keys(normalizedAttrs).reduce(
     (acc, key) => {
-      // 事件仅绑内层组件（经 bindAttrs），不进外层 VanField；冒泡类事件不会在外层重复触发
-      if (uiFieldPropKeys.has(key) && key !== 'type' && key !== 'name') {
-        acc[key] = (bindAttrs as any)[key];
+      // 事件仅绑内层控件（经归一化属性），不进外层 VanField；冒泡类事件不会在外层重复触发
+      if (hostFieldPropKeys.has(key) && key !== 'type' && key !== 'name') {
+        acc[key] = (normalizedAttrs as any)[key];
       }
       return acc;
     },
     { class: fieldClass, style: fieldStyle } as Record<string, any>
   );
+  /* 弹层触发字段只读展示，不承载输入长度限制 */
+  if (popup) delete fieldAttrs.maxlength;
 
   /*
    * 内置控件按声明面剔除未声明的 Field 层键；
@@ -328,27 +302,28 @@ const groupedAttrs = computed(() => {
    */
   if (controlKind.value !== 'custom') {
     const controlPropsKeys = getControlPropsKeys(is.value);
-    Object.keys(bindAttrs).forEach(key => {
-      if (uiFieldPropKeys.has(key) && !controlPropsKeys.has(key)) {
-        delete bindAttrs[key];
+    Object.keys(normalizedAttrs).forEach(key => {
+      if (hostFieldPropKeys.has(key) && !controlPropsKeys.has(key)) {
+        delete normalizedAttrs[key];
       }
     });
   }
 
   return {
-    attrs: bindAttrs,
+    attrs: normalizedAttrs,
     fieldAttrs,
     slots,
     componentContainer,
     modelProp,
     valueFormatter,
     displayFormatter,
+    displayRender,
     popup,
     onUpdateValue,
   };
 });
 
-/* 自定义控件与插槽额外接收字段路径；内置控件与原生元素不注入 */
+/* 自定义控件与插槽额外接收字段路径；内置控件不注入 */
 const customPathAttrs = computed(() =>
   controlKind.value === 'custom' ? { path: props.path } : {}
 );
@@ -357,63 +332,157 @@ const controlAttrs = computed(() => ({
   ...customPathAttrs.value,
 }));
 
-/*
- * 原生元素回退绑定：用户 attrs 与内部值/事件监听器合并，
- * input 与 change 均回写字段值
- */
-const nativeControlAttrs = computed(() =>
-  mergeProps(
-    groupedAttrs.value.attrs,
-    nativeInputType.value === 'checkbox'
-      ? { checked: Boolean(value.value) }
-      : { value: value.value ?? '' },
-    { onInput: onNativeInput, onChange: onNativeInput }
+// popup 字段的弹层可用性与挂载容器
+const popupEnabled = computed(() => !!groupedAttrs.value.popup && !!is.value);
+
+/** 字段级弹层配置：Provider 默认值由 FieldPopup 注入层处理 */
+const popupConfig = computed<FieldPopupConfig>(() => {
+  const raw = groupedAttrs.value.popup;
+  return (
+    raw === true ? {} : (raw as FieldPopupConfig) || {}
+  ) as FieldPopupConfig;
+});
+
+/** 弹层清空图标：字段 popup.clearIcon > Provider pro-field-popup.clearIcon */
+const popupInjectConfig = INJECT_CONFIG['pro-field-popup'];
+const popupDefaults = inject(
+  popupInjectConfig.injectionKey,
+  popupInjectConfig.default
+);
+const clearIcon = computed<SlotComponentType | undefined>(() => {
+  const fieldIcon =
+    typeof groupedAttrs.value.popup === 'object'
+      ? (groupedAttrs.value.popup as FieldPopupConfig | null)?.clearIcon
+      : undefined;
+  return (
+    fieldIcon ??
+    (toValue(popupDefaults) as FieldPopupConfig | undefined)?.clearIcon
+  );
+});
+
+/** 弹层标题：字段级配置优先，缺省取 Provider 或字段 label */
+const resolvedPopupTitle = computed(
+  () =>
+    popupConfig.value.title ??
+    (toValue(popupDefaults) as FieldPopupConfig | undefined)?.title ??
+    (groupedAttrs.value.fieldAttrs?.label as any)
+);
+
+/** 自定义展示区渲染器 */
+const displayRender = computed(
+  () => groupedAttrs.value.displayRender as SlotComponentType | undefined
+);
+
+/** 字段是否有值：数组按长度判定，其余按非空判定 */
+const hasValue = computed(() => {
+  const current = value.value;
+  if (Array.isArray(current)) return current.length > 0;
+  return current !== undefined && current !== null && current !== '';
+});
+
+/** 清空：数组置空数组，其余置 undefined */
+const clearValue = () => {
+  value.value = Array.isArray(value.value) ? [] : undefined;
+};
+
+/** 弹层确认写回后的字段校验：popup 字段只执行 onChange 规则，未声明 trigger 视为 onChange */
+const toTriggerArray = (trigger: unknown): string[] => {
+  if (Array.isArray(trigger)) return trigger as string[];
+  return trigger === undefined || trigger === null ? [] : [String(trigger)];
+};
+
+const validateOnPopupConfirm = () => {
+  const rules = groupedAttrs.value.fieldAttrs?.rules as any[] | undefined;
+  if (!Array.isArray(rules)) return;
+
+  const changeRules = rules.filter(rule => {
+    const trigger = rule?.trigger;
+    return trigger === undefined || trigger === null
+      ? true
+      : toTriggerArray(trigger).includes('onChange');
+  });
+  if (changeRules.length) {
+    fieldRef.value?.validate?.(changeRules);
+  }
+};
+
+// 内联控件值：保持原始字段值
+const displayValue = computed(() => value.value);
+
+/** 弹层展示输入的占位符与禁用态（取自字段配置） */
+const displayPlaceholder = computed(() =>
+  toValue(
+    groupedAttrs.value.fieldAttrs?.placeholder ??
+      groupedAttrs.value.attrs?.placeholder
   )
 );
-
-// popup 字段的弹层可用性与挂载容器
-const popupAble = computed(() => !!groupedAttrs.value.popup);
-const popupContainer = computed(() =>
-  typeof groupedAttrs.value.popup === 'boolean'
-    ? undefined
-    : groupedAttrs.value.popup?.container
-);
-
-// 展示文本：应用 displayFormatter 后的字段值
-const displayValue = computed(() => {
+// 弹层展示文本：displayFormatter 优先，未提供或返回 undefined 时回退原始值
+const summaryValue = computed(() => {
   const { displayFormatter } = groupedAttrs.value;
-  if (displayFormatter && typeof displayFormatter === 'function') {
-    return displayFormatter(value.value);
+  if (!popupEnabled.value || typeof displayFormatter !== 'function') {
+    return value.value;
   }
-  return value.value;
+  return (
+    displayFormatter(value.value, {
+      component: props.component as string,
+      attrs: groupedAttrs.value.attrs,
+    }) ?? value.value
+  );
+});
+const displayText = computed(() => formatDisplayValue(summaryValue.value));
+
+// 弹层草稿：渲染态供关闭动画使用，写入时同步草稿值供 confirm 读取
+const draftValue = computed({
+  get: () => formPopup.value?._value?.value,
+  set: (draft: any) => {
+    formPopup.value?.updateValue(draft);
+  },
 });
 
 const onFieldClick = () => {
   const { disabled, readonly } = groupedAttrs.value.fieldAttrs as any;
-  if (!popupAble.value || disabled || readonly) return;
+  if (!popupEnabled.value || disabled || readonly) return;
+  if (formPopup.value?.visible.value) return;
 
-  const popupProps =
-    typeof groupedAttrs.value.popup === 'object'
-      ? groupedAttrs.value.popup
-      : {};
   // 弹层初值与内联分支同为控件侧取值（已应用 valueFormatter.get）
-  form?.formPopup?.open(props.path, value.value, popupProps, fieldUid);
+  formPopup.value?._openField({
+    path: props.path,
+    value: cloneDeepIfObject(value.value),
+    config: { ...popupConfig.value, title: resolvedPopupTitle.value },
+    fieldId: fieldInstanceId,
+    onConfirm: draft => {
+      value.value = draft;
+      validateOnPopupConfirm();
+    },
+  });
 };
 
 // 字段被隐藏或删除导致组件卸载时，关闭其自身开启的弹层
 onBeforeUnmount(() => {
-  const popup = form?.formPopup;
-  if (popup?.activeFieldId?.value === fieldUid) {
-    popup.close();
+  const popup = formPopup.value;
+  if (popup?._activeFieldId.value === fieldInstanceId) {
+    popup.dispose();
   }
 });
 
-const teleportTarget = computed(() => {
-  return form?.formPopup?.teleportTo?.value || '#pro-form-popup-content';
-});
+/** 自定义展示区渲染上下文 */
+const displayContext = computed<DisplayRenderContext>(() => ({
+  value: value.value,
+  text: formatDisplayValue(summaryValue.value),
+  hasValue: hasValue.value,
+  disabled: !!toValue(groupedAttrs.value.fieldAttrs?.disabled),
+  clearable: !!toValue(groupedAttrs.value.fieldAttrs?.clearable),
+  open: onFieldClick,
+  clear: clearValue,
+}));
+
+const teleportTarget = computed(() => formPopup.value?._contentEl.value);
 
 defineExpose({
-  getComponentRef: () => componentRef.value || fieldRef.value,
+  getComponentRef: () =>
+    popupEnabled.value
+      ? (componentRef.value ?? undefined)
+      : (componentRef.value ?? fieldRef.value ?? undefined),
   getComponentComputedProps: () => groupedAttrs.value.attrs as any,
 });
 </script>
@@ -423,7 +492,7 @@ defineExpose({
     :component="groupedAttrs.componentContainer"
     :path="props.path"
   >
-    <template v-if="popupAble">
+    <template v-if="popupEnabled">
       <!-- name 使 vant Form 能按 name 寻址到本字段 -->
       <VanField
         ref="fieldRef"
@@ -433,41 +502,58 @@ defineExpose({
           isLink: true,
           ...groupedAttrs.fieldAttrs,
         }"
-        :model-value="displayValue"
+        :model-value="value"
         :name="props.path"
+        aria-haspopup="dialog"
         @click="onFieldClick"
-      />
+        @keydown.enter.prevent="onFieldClick"
+        @keydown.space.prevent="onFieldClick"
+      >
+        <template #input>
+          <FieldDisplay
+            :text="displayText"
+            :placeholder="displayPlaceholder"
+            :clear-icon="clearIcon"
+            :render="displayRender"
+            :render-context="displayContext"
+            :clearable="!!toValue(groupedAttrs.fieldAttrs?.clearable)"
+            :has-value="hasValue"
+            :disabled="!!toValue(groupedAttrs.fieldAttrs?.disabled)"
+            @open="onFieldClick"
+            @clear="clearValue"
+          />
+        </template>
+      </VanField>
       <ContainerFragment
         v-if="
-          form?.formPopup?.popupFieldPath?.value === props.path &&
-          form?.formPopup?.activeFieldId?.value === fieldUid
+          formPopup?._popupFieldPath.value === props.path &&
+          (formPopup?._activeFieldId.value == null ||
+            formPopup?._activeFieldId.value === fieldInstanceId) &&
+          teleportTarget
         "
         :component="Teleport"
         :to="teleportTarget"
         defer
       >
-        <ContainerFragment :component="popupContainer" :path="props.path">
-          <component
-            :is="is"
-            v-if="is"
-            v-bind="controlAttrs"
-            v-model:[`${groupedAttrs.modelProp}`]="
-              form.formPopup.popupFieldValue.value
-            "
+        <component
+          :is="is"
+          v-if="is"
+          ref="componentRef"
+          v-bind="controlAttrs"
+          v-model:[`${groupedAttrs.modelProp}`]="draftValue"
+        >
+          <template
+            v-for="(slot, name) in groupedAttrs.slots"
+            :key="name"
+            #[name]="scoped"
           >
-            <template
-              v-for="(slot, name) in groupedAttrs.slots"
-              :key="name"
-              #[name]="scoped"
-            >
-              <SlotComponent
-                :path="props.path"
-                v-bind="scoped"
-                :component="slot"
-              />
-            </template>
-          </component>
-        </ContainerFragment>
+            <SlotComponent
+              :path="props.path"
+              v-bind="scoped"
+              :component="slot"
+            />
+          </template>
+        </component>
       </ContainerFragment>
     </template>
 
@@ -492,7 +578,7 @@ defineExpose({
       </component>
 
       <VanField
-        v-else
+        v-else-if="is"
         ref="fieldRef"
         v-bind="groupedAttrs.fieldAttrs"
         :model-value="displayValue"
@@ -501,25 +587,6 @@ defineExpose({
         <template #input>
           <component
             :is="is"
-            v-if="is && controlKind === 'native'"
-            ref="componentRef"
-            v-bind="nativeControlAttrs"
-          >
-            <template
-              v-for="(slot, name) in groupedAttrs.slots"
-              :key="name"
-              #[name]="scoped"
-            >
-              <SlotComponent
-                :path="props.path"
-                v-bind="scoped"
-                :component="slot"
-              />
-            </template>
-          </component>
-          <component
-            :is="is"
-            v-else-if="is"
             v-bind="controlAttrs"
             ref="componentRef"
             v-model:[`${groupedAttrs.modelProp}`]="value"

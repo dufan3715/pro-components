@@ -23,7 +23,9 @@ import Demo from './demo.vue'
 ### 表格展示
 
 <br />
-<Demo />
+<div class="demo-scroll vp-raw">
+  <Demo />
+</div>
 
 ### 代码实现
 

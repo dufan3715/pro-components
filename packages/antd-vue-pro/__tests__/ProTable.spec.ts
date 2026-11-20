@@ -840,6 +840,41 @@ describe('ProTable 组件测试', () => {
   });
 
   // ----------------------------------------------------
+  // PT-A15b [判别]: resizeColumn 监听器为数组时逐一回放，且都拿到原始列
+  // ----------------------------------------------------
+  it('PT-A15b [判别]: 数组形态的 resizeColumn 监听器逐一回放并收到原始列', async () => {
+    const table = useTable({
+      columns: [{ dataIndex: 'name', title: '姓名', width: 100 }],
+      dataSource: [{ name: '甲' }],
+    });
+    const calls: Array<{ width: number; column: any }> = [];
+    const listenerA = (width: number, column: any) => {
+      calls.push({ width, column });
+    };
+    const listenerB = (width: number, column: any) => {
+      calls.push({ width: width + 1, column });
+    };
+
+    const wrapper = mount(ProTable, {
+      props: { table, onResizeColumn: [listenerA, listenerB] as any },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    const original = table.columns.value[0];
+    const converted = { ...original, width: 999, __originColumn__: original };
+    wrapper
+      .findComponent({ name: 'ATable' })
+      .vm.$emit('resizeColumn', 240, converted);
+    await flushPromises();
+
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toEqual({ width: 240, column: original });
+    expect(calls[1]).toEqual({ width: 241, column: original });
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
   // PT-A16 [判别]: searchFields 含 null / 原始值项时不抛错，搜索区按合法字段渲染
   // ----------------------------------------------------
   it('PT-A16 [判别]: searchFields 含 null/原始值项时不抛错，搜索区正常渲染', async () => {

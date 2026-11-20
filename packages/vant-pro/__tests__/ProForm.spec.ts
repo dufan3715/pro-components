@@ -718,4 +718,18 @@ describe('ProForm 组件测试 (vant-pro)', () => {
     expect(docSrc).toContain('| `onUpdate:modelValue` |');
     expect(docSrc).not.toContain('| `onUpdate:value` |');
   });
+
+  // ----------------------------------------------------
+  // VP-A60 [判别]: pro-form 默认 validateFirst
+  // ----------------------------------------------------
+  it('VP-A60 [判别]: ProForm 默认向宿主 Form 下发 validateFirst', async () => {
+    const { wrapper } = mountProForm({
+      initialData: { name: '' },
+      fields: [{ path: 'name', component: 'field' }],
+    });
+    await flushPromises();
+
+    expect(wrapper.findComponent(VanForm).props('validateFirst')).toBe(true);
+    wrapper.unmount();
+  });
 });

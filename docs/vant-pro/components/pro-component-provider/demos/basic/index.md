@@ -13,7 +13,9 @@ import Demo from './demo.vue'
 ### 组件展示
 
 <br />
-<Demo />
+<div class="vp-raw">
+  <Demo />
+</div>
 
 ### 代码实现
 

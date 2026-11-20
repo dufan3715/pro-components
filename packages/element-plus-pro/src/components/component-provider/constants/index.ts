@@ -53,11 +53,16 @@ export const INJECT_CONFIG: {
   },
   input: {
     injectionKey: Symbol(''),
-    default: { maxlength: 100, clearable: true },
+    default: {
+      _localPlaceholderKey: 'input.placeholder',
+      maxlength: 100,
+      clearable: true,
+    },
   },
   'input.textarea': {
     injectionKey: Symbol(''),
     default: {
+      _localPlaceholderKey: 'input.placeholder',
       maxlength: 200,
       autosize: { minRows: 3, maxRows: 6 },
       showWordLimit: true,
@@ -67,6 +72,7 @@ export const INJECT_CONFIG: {
   'input.password': {
     injectionKey: Symbol(''),
     default: {
+      _localPlaceholderKey: 'input.placeholder',
       showPassword: true,
       maxlength: 100,
       clearable: true,
@@ -75,6 +81,7 @@ export const INJECT_CONFIG: {
   'input-number': {
     injectionKey: Symbol(''),
     default: {
+      _localPlaceholderKey: 'input.placeholder',
       max: 10 ** 15 - 1,
       min: -(10 ** 15 - 1),
       controls: false,
@@ -83,87 +90,148 @@ export const INJECT_CONFIG: {
   },
   autocomplete: {
     injectionKey: Symbol(''),
-    default: { clearable: true },
+    default: {
+      _localPlaceholderKey: 'input.placeholder',
+      clearable: true,
+    },
   },
   select: {
     injectionKey: Symbol(''),
-    default: { clearable: true },
+    default: {
+      clearable: true,
+    },
   },
   cascader: {
     injectionKey: Symbol(''),
-    default: { clearable: true },
+    default: {
+      clearable: true,
+    },
   },
   'date-picker': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.date': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.dates': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.daterange': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: ['date-picker.start', 'date-picker.end'],
+      style: { width: '100%' },
+    },
   },
   'date-picker.week': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.month': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.monthrange': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: ['date-picker.startMonth', 'date-picker.endMonth'],
+      style: { width: '100%' },
+    },
   },
   'date-picker.months': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.yearrange': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: ['date-picker.startYear', 'date-picker.endYear'],
+      style: { width: '100%' },
+    },
   },
   'date-picker.year': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.years': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.quarter': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.quarters': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.quarterrange': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: ['date-picker.start', 'date-picker.end'],
+      style: { width: '100%' },
+    },
   },
   'date-picker.datetime': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'date-picker.datetimerange': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: ['date-picker.startTime', 'date-picker.endTime'],
+      style: { width: '100%' },
+    },
   },
   'time-picker': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'time-select': {
     injectionKey: Symbol(''),
-    default: { style: { width: '100%' } },
+    default: {
+      _localPlaceholderKey: 'date-picker.placeholder',
+      style: { width: '100%' },
+    },
   },
   'checkbox-group': {
     injectionKey: Symbol(''),
@@ -183,7 +251,9 @@ export const INJECT_CONFIG: {
   },
   'tree-select': {
     injectionKey: Symbol(''),
-    default: { clearable: true },
+    default: {
+      clearable: true,
+    },
   },
   transfer: {
     injectionKey: Symbol(''),

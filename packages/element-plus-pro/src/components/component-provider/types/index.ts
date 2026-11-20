@@ -15,6 +15,13 @@ import type { ColumnControlConfig } from '../../table/types';
 
 type PP<T extends Record<string, any>> = Partial<T & AllowedComponentProps>;
 
+type LocalizedDefaultMeta = {
+  /** 本地化占位符 key；二元组表示 start / end */
+  _localPlaceholderKey?: string | [string, string];
+  /** 本地化标题 key */
+  _localTitleKey?: string;
+};
+
 type FP<T extends Record<string, any>> = Partial<
   T &
     Pick<
@@ -25,7 +32,8 @@ type FP<T extends Record<string, any>> = Partial<
       | 'componentClass'
       | 'componentStyle'
     > &
-    AllowedComponentProps
+    AllowedComponentProps &
+    LocalizedDefaultMeta
 >;
 
 type DatePickerType = NonNullable<ComponentProps<typeof DatePicker>['type']>;

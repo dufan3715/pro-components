@@ -308,13 +308,13 @@ describe('BaseField 组件测试', () => {
   // ----------------------------------------------------
   // BF-06: 占位符兜底
   // ----------------------------------------------------
-  it('BF-06: input 字段未配置 placeholder 时自动兜底「请输入」提示', async () => {
+  it('BF-06: Provider 为 input 注入默认 locale placeholder', async () => {
     const form = useForm({}, [
       { path: 'nickName', label: '昵称', component: 'input' },
     ]);
 
-    const wrapper = mount(ProForm, {
-      props: { form },
+    const wrapper = mount(ProComponentProvider, {
+      slots: { default: () => h(ProForm, { form }) },
       global: { stubs: { transition: false } },
     });
 
@@ -332,8 +332,8 @@ describe('BaseField 组件测试', () => {
       const form = useForm({ value: undefined }, [
         { path: 'value', component: 'date-picker', ...field } as any,
       ]);
-      const wrapper = mount(ProForm, {
-        props: { form },
+      const wrapper = mount(ProComponentProvider, {
+        slots: { default: () => h(ProForm, { form }) },
         global: { stubs: { transition: false } },
       });
       await flushPromises();
@@ -626,7 +626,7 @@ describe('BaseField 组件测试', () => {
     await flushPromises();
     const select = selectWrapper.findComponent(ElSelect);
     expect(select.props('clearable')).toBe(true);
-    expect(select.props('placeholder')).toBe('请选择');
+    expect(selectWrapper.find('.el-select').text()).toContain('Select');
     selectWrapper.unmount();
   });
   // ----------------------------------------------------
@@ -657,7 +657,7 @@ describe('BaseField 组件测试', () => {
     expect(input.props('clearable')).toBe(true);
     providerWrapper.unmount();
 
-    // 无 Provider 时保留 locale 占位符兜底
+    // 无 Provider 时不注入 locale 占位符
     const localeForm = useForm({}, [
       { path: 'name', component: 'input', placeholder: undefined } as any,
     ]);
@@ -666,9 +666,9 @@ describe('BaseField 组件测试', () => {
       global: { stubs: { transition: false } },
     });
     await flushPromises();
-    expect(localeWrapper.findComponent(ElInput).props('placeholder')).toBe(
-      '请输入'
-    );
+    expect(
+      localeWrapper.findComponent(ElInput).props('placeholder')
+    ).toBeUndefined();
     localeWrapper.unmount();
 
     // 反向约束：显式空字符串仍按字段值下发

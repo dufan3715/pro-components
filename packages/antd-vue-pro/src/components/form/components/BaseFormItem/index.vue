@@ -9,6 +9,8 @@
  * - 嵌套字段递归渲染（交由 BaseFormItems）
  * - FormItem / 控件实例登记
  *
+ * 字段路径作为 `path` 属性写入宿主 FormItem，供搜索表单测量选择器读取。
+ *
  * @param {Field} field - 字段配置
  * @param {boolean | GridProps} [grid] - 是否启用网格布局
  * @param {boolean} [disabled] - 上层下发的禁用状态

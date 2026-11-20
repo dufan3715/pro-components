@@ -189,7 +189,7 @@ ProComponentProvider 内置了一套默认属性预设，**即使不配置 `comp
 | `pro-table`                                    | `{ pagination: { showTotal, showSizeChanger, pageSizeOptions: ['10', '20', '30', '40', '50', '100'], showQuickJumper: true }, searchFormConfig: { layout: 'grid', expand: { minExpandRows: 2, expandStatus: false } }, control: true, addIndexColumn: true }` |
 
 > `modelProp` 控制 v-model 绑定的属性名，默认 `'value'`（即 `v-model:value`）。`switch` 经预设绑定为 `checked`，通常无需手动设置。
-> `showTotal`（分页总计）与 `placeholder` 不在 INJECT_CONFIG 预设内，由 locale 体系提供，可在 Field / ProTable 配置中显式覆盖。
+> `showTotal`（分页总计）与 `placeholder` 不在 INJECT_CONFIG 预设内，由 `INJECT_CONFIG._localPlaceholderKey` 声明 locale key、ProComponentProvider 解析；未使用 Provider 时不会注入，可在 Field / ProTable 配置中显式覆盖。
 > `pro-table` 的 `columns` / `dataSource` / `loading` 与 `pro-form` 的 `form` 不参与 `componentVars` 注入：分别由 `:table` 实例（`useTable`）、组件自身查询状态与显式 `:form` 实例驱动；传入时在注入层静默忽略（类型面已限制，不输出告警）。
 
 #### 与 AI 编码工具协作
@@ -244,7 +244,7 @@ ProComponentProvider 内置了一套默认属性预设，**即使不配置 `comp
 
 #### 数据流
 
-ProTable 不会自动请求数据，**查询由你提供的 `search` 回调驱动**。内部串联逻辑：
+ProTable 不会自动请求数据，**查询由你提供的 `search` 回调驱动**；查询异常需在 `search` 内部捕获，组件不吞异常。内部串联逻辑：
 
 ```
 点击搜索  -> 重置分页到第 1 页        -> 调用 search()

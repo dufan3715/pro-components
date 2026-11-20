@@ -18,7 +18,7 @@ npx @qin-ui/antdv-next-pro init-ai
 
 生成的 `AGENTS.md` 使用标记区块（`<!-- BEGIN @qin-ui/xxx -->` ... `<!-- END @qin-ui/xxx -->`），重复执行 `init-ai` 可安全更新，不会破坏其他库写入的指令。
 
-> 提示：其他包（如 `antd-vue-pro`, `element-plus-pro`, `vant-pro`）使用方式相同。生成后，请将 `AGENTS.md` 与 `.agents/` 目录提交到 Git 代码库。
+> 提示：其他包（如 `antd-vue-pro`, `element-plus-pro`, `vant-pro`, `antdv-next-mobile-pro`）使用方式相同。生成后，请将 `AGENTS.md` 与 `.agents/` 目录提交到 Git 代码库。
 
 ### 项目级 ProComponentProvider 覆盖与 AI（免维护）
 

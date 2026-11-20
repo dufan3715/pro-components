@@ -4,6 +4,7 @@ import { ID_INJECTION_KEY, ZINDEX_INJECTION_KEY } from 'element-plus';
 import type { App } from 'vue';
 import 'vant/lib/index.css';
 import Layout from './Layout.vue';
+import './style.css';
 
 export default {
   Layout,

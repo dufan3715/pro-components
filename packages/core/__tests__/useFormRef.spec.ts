@@ -12,4 +12,11 @@ describe('useFormRef', () => {
     setFormRef({ fake: 1 });
     expect(formRef.value).toEqual({ fake: 1 });
   });
+
+  it('FR-03 setFormRef(null) 清空实例引用', () => {
+    const { formRef, setFormRef } = useFormRef<any>();
+    setFormRef({ fake: 1 });
+    setFormRef(null);
+    expect(formRef.value).toBeUndefined();
+  });
 });

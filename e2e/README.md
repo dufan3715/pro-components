@@ -36,6 +36,9 @@ e2e/
 │   ├── pro-form-runtime-lab.html|ts # :form 切换 / setField / appendField
 │   ├── provider-lab.html|ts       # componentVars / componentMap / locale
 │   ├── vant-form-popup-lab.html|ts# Vant formPopup 弹层表单
+│   ├── vant-form-popup-provider-lab.html|ts # Vant 弹层 Provider 默认文案
+│   ├── antdv-next-mobile-popup-lab.html|ts  # antdv-next mobile 弹层 / displayRender
+│   ├── popup-contract-lab.html|ts          # 两移动包弹层契约（?lib=）
 │   └── pro-table-lab.html|ts      # ProTable 搜索 / 分页 / 控制项 / 排序筛选
 ├── search-form-expand.spec.ts
 ├── pro-form-field-contract.spec.ts
@@ -52,32 +55,40 @@ e2e/
 ├── provider.spec.ts
 ├── vant-form-popup.spec.ts
 ├── vant-form-popup-touch.spec.ts
+├── antdv-next-mobile-popup.spec.ts
+├── antdv-next-mobile-popup-touch.spec.ts
+├── popup-contract.spec.ts
 └── pro-table.spec.ts
 ```
 
 ## 覆盖矩阵
 
-| Spec                      | antd | antdv-next | element    | vant |
-| ------------------------- | ---- | ---------- | ---------- | ---- |
-| `search-form-expand`      | ✅   | ✅         | ✅         | -    |
-| `pro-form-field-contract` | ✅   | ✅         | ✅         | ✅   |
-| `pro-form-dom-parity`     | ✅   | ✅         | -          | -    |
-| `pro-form-grid`           | ✅   | ✅         | ✅         | -    |
-| `pro-form-structure`      | ✅   | ✅         | ✅         | -    |
-| `pro-form-popup`          | ✅   | ✅         | ✅         | -    |
-| `pro-form-validation`     | ✅   | ✅         | ✅（键盘） | -    |
-| `pro-table-state`         | ✅   | ✅         | ✅         | -    |
-| `pro-table-slot-columns`  | ✅   | ✅         | -          | -    |
-| `pro-form-runtime`        | ✅   | ✅         | ✅         | -    |
-| `a11y`                    | ✅   | ✅         | ✅         | -    |
-| `visual`（opt-in）        | ✅   | ✅         | ✅         | -    |
-| `provider`                | ✅   | ✅         | ✅         | -    |
-| `vant-form-popup`         | -    | -          | -          | ✅   |
-| `pro-table`               | ✅   | ✅         | ✅         | -    |
+| Spec                            | antd | antdv-next | element    | vant | antdv-next mobile |
+| ------------------------------- | ---- | ---------- | ---------- | ---- | ----------------- |
+| `search-form-expand`            | ✅   | ✅         | ✅         | -    | -                 |
+| `pro-form-field-contract`       | ✅   | ✅         | ✅         | ✅   | -                 |
+| `pro-form-dom-parity`           | ✅   | ✅         | -          | -    | -                 |
+| `pro-form-grid`                 | ✅   | ✅         | ✅         | -    | -                 |
+| `pro-form-structure`            | ✅   | ✅         | ✅         | -    | -                 |
+| `pro-form-popup`                | ✅   | ✅         | ✅         | -    | -                 |
+| `pro-form-validation`           | ✅   | ✅         | ✅（键盘） | -    | -                 |
+| `pro-table-state`               | ✅   | ✅         | ✅         | -    | -                 |
+| `pro-table-slot-columns`        | ✅   | ✅         | -          | -    | -                 |
+| `pro-form-runtime`              | ✅   | ✅         | ✅         | -    | -                 |
+| `a11y`                          | ✅   | ✅         | ✅         | -    | -                 |
+| `visual`（opt-in）              | ✅   | ✅         | ✅         | -    | -                 |
+| `provider`                      | ✅   | ✅         | ✅         | -    | -                 |
+| `vant-form-popup`               | -    | -          | -          | ✅   | -                 |
+| `antdv-next-mobile-popup`       | -    | -          | -          | -    | ✅                |
+| `antdv-next-mobile-popup-touch` | -    | -          | -          | -    | ✅                |
+| `popup-contract`                | -    | -          | -          | ✅   | ✅                |
+| `pro-table`                     | ✅   | ✅         | ✅         | -    | -                 |
 
 - `pro-form-dom-parity` 只覆盖基于 `FormItemContext` 下发 id 的两个 Ant 包；element / vant 的
   `scrollToField` 走 FormItem 实例或字段 ref，不存在同一类 id 透传契约。
-- `vant-pro` 无 ProTable 导出，移动端仅覆盖 ProForm 字段契约与 `formPopup`。
+- `vant-pro` 无 ProTable 导出，移动端覆盖 ProForm 字段契约与 `formPopup`（含头部操作栏 / 工具栏接管 / displayRender / Provider 文案 / 触摸）。
+- `antdv-next-mobile-pro` 覆盖共享弹层（整行点击 / 单例外壳 / 确认取消 / dispose / displayRender / 清空 / 校验隔离 / 禁用 / label 关联）。
+- `popup-contract` 用同一套 lab 步骤跑 vant 与 antdv-next mobile，锁住两包弹层语义（打开 / 取消丢弃 / 确认写回 / dispose 静默 / onBlur 校验 / displayRender）。
 - `antd-vue 4` 的 Select 未实现「祖先滚动关闭」，`pro-form-popup` 以点击外部关闭作为弹层关闭契约；
   `antdv-next` 同样按该契约覆盖。
 - `getPopupContainer` 默认挂载到最近表单容器仅覆盖两个 Ant 包；element 默认挂载 body。
@@ -88,8 +99,10 @@ e2e/
 - element ProTable 的 default 插槽保留给列渲染器并忽略用户内容，`pro-table-slot-columns` 仅覆盖两个 Ant 包。
 - `a11y` 使用 Playwright ARIA 树与角色查询（可访问名称 / 重复 id / 表格角色），未引入 axe 依赖。
 - `visual` 默认跳过；在目标环境（建议 CI 容器）执行 `pnpm test:e2e:visual` 生成并提交基线，避免跨 OS 字体差异。
+  当前仓库仅提交了移动端弹层基线（`antdv-next-mobile-popup-chromium-darwin.png`），桌面基线需在目标环境生成。
+- 移动端触摸用例（`antdv-next-mobile-popup-touch`）覆盖触摸点击与 `swipeToClose` 下拉关闭；与 vant 触摸用例一样通过 `TOUCH_SPEC` 在非 Chromium 项目中排除。
 - 跨浏览器：`E2E_BROWSERS=all pnpm test:e2e` 追加 WebKit / Firefox；`e2e-nightly.yml` 每日执行，
-  Firefox 不支持 `isMobile`，触摸用例在非 Chromium 项目中被排除。
+  Firefox 不支持 `isMobile`，vant 与 mobile 的触摸用例在非 Chromium 项目中被排除。
 
 ## 运行
 

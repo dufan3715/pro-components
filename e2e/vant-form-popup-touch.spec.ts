@@ -42,7 +42,7 @@ test.describe('Vant ProForm 触摸交互', () => {
       .filter({ hasText: '本科' })
       .first()
       .tap();
-    await page.locator('.van-picker__confirm').tap();
+    await page.locator('.pro-field-popup-confirm').tap();
 
     await expect(popup(page)).toHaveCount(0);
     await expect
@@ -54,7 +54,7 @@ test.describe('Vant ProForm 触摸交互', () => {
     await fieldByLabel(page, '出生日期').tap();
     await expect(popup(page)).toBeVisible();
     await expect(popup(page).locator('.van-picker-column')).toHaveCount(3);
-    await page.locator('.van-picker__confirm').tap();
+    await page.locator('.pro-field-popup-confirm').tap();
 
     await expect(popup(page)).toHaveCount(0);
     await expect

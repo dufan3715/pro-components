@@ -70,26 +70,3 @@ const search: ProTableProps['search'] = async () => {
     <ProTable :table="table" :search="search" class="pro-table"> </ProTable>
   </Card>
 </template>
-
-<style scoped lang="less">
-.vp-doc .pro-table-demo {
-  :deep(.pro-table) {
-    table {
-      display: table;
-      margin: 0;
-      overflow-x: initial;
-
-      tr {
-        background-color: initial;
-        border-top: initial;
-        transition: initial;
-      }
-
-      th,
-      td {
-        border: initial;
-      }
-    }
-  }
-}
-</style>

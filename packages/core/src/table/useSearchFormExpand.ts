@@ -14,6 +14,7 @@ import {
   watch,
   watchEffect,
   onBeforeUnmount,
+  getCurrentInstance,
   type ComputedRef,
   type Ref,
 } from 'vue';
@@ -77,6 +78,9 @@ export interface UseSearchFormExpandReturn {
  * 是否显示展开按钮与当前应施加的高度样式；容器或行元素尺寸变化后自动重测，
  * 折叠态下隐藏区存在已填值的字段时自动展开。
  *
+ * @description 仅在组件 setup 内调用时建立观察与测量；实例外调用仅返回初始响应式状态。
+ * 行元素识别依赖宿主表单的 `*-form-item` 类名与 `[path]` 属性约定。
+ *
  * @param props - 见 {@link UseSearchFormExpandProps}
  * @returns {UseSearchFormExpandReturn} 高度状态与操作句柄（见 {@link UseSearchFormExpandReturn}）
  *
@@ -89,6 +93,7 @@ export interface UseSearchFormExpandReturn {
 export function useSearchFormExpand(
   props: UseSearchFormExpandProps
 ): UseSearchFormExpandReturn {
+  const inSetup = Boolean(getCurrentInstance());
   const proFormHeight = ref<'unset' | number>('unset');
   const collapseHeight = ref(0);
   const rowHeight = ref(32);
@@ -131,9 +136,11 @@ export function useSearchFormExpand(
     initExpandSettled = false;
   };
 
-  onBeforeUnmount(() => {
-    cleanupObservers();
-  });
+  if (inSetup) {
+    onBeforeUnmount(() => {
+      cleanupObservers();
+    });
+  }
 
   const computedExpand = computed(() => {
     if (!props.expand) return false;
@@ -462,83 +469,89 @@ export function useSearchFormExpand(
    * ResizeObserver 随表单实例重挂：容器元素变化时重建观察（断开旧监听并观察新容器），
    * 行元素与初值判定元素在后续测量中重新登记
    */
-  watch(
-    () => props.form?.formRef?.value,
-    val => {
-      const formEl = (val as any)?.$el;
-      if (observedFormEl === formEl) return;
-      observedFormEl = formEl;
-      if (resizeObserver) {
-        resizeObserver.disconnect();
-        resizeObserver = null;
-      }
-      observedItemEls = new Set();
-      if (intersectionObserver) {
-        intersectionObserver.disconnect();
-        intersectionObserver = null;
-        initObserverGeneration += 1;
-      }
-      observedInitEls = new Set();
-      initExpandSettled = false;
-      if (formEl) {
-        createResizeObserver()?.observe(formEl);
-      }
-    },
-    { immediate: true }
-  );
+  if (inSetup) {
+    watch(
+      () => props.form?.formRef?.value,
+      val => {
+        const formEl = (val as any)?.$el;
+        if (observedFormEl === formEl) return;
+        observedFormEl = formEl;
+        if (resizeObserver) {
+          resizeObserver.disconnect();
+          resizeObserver = null;
+        }
+        observedItemEls = new Set();
+        if (intersectionObserver) {
+          intersectionObserver.disconnect();
+          intersectionObserver = null;
+          initObserverGeneration += 1;
+        }
+        observedInitEls = new Set();
+        initExpandSettled = false;
+        if (formEl) {
+          createResizeObserver()?.observe(formEl);
+        }
+      },
+      { immediate: true }
+    );
+  }
 
   /*
    * 测量驱动：可见字段数 / formRef 实例 / expand 配置任一变化后重测
    * flush: 'post' 保证在 DOM 更新完成后读取新布局，immediate 覆盖首次挂载
    */
-  watch(
-    [
-      () =>
-        props.form?.fields?.value?.filter(
-          (f: any) => isObjectItem(f) && !toValue(f.hidden)
-        )?.length,
-      () => props.form?.formRef?.value,
-      () => props.expand,
-    ],
-    () => {
-      updateHeights();
-    },
-    { flush: 'post', immediate: true }
-  );
+  if (inSetup) {
+    watch(
+      [
+        () =>
+          props.form?.fields?.value?.filter(
+            (f: any) => isObjectItem(f) && !toValue(f.hidden)
+          )?.length,
+        () => props.form?.formRef?.value,
+        () => props.expand,
+      ],
+      () => {
+        updateHeights();
+      },
+      { flush: 'post', immediate: true }
+    );
+  }
 
   /*
    * 计算折叠高度和是否显示展开按钮
    * 行边界可测且行数充足时折叠高度取第 minExpandRows 行的真实底部；行数不足 minExpandRows 时折叠高度为自然高度（无溢出行）
    * 行边界可测时按行数是否超过 minExpandRows 判定溢出行；不可测时回退高度差（自然高度与折叠高度差异 > 1px）
    */
-  watchEffect(
-    () => {
-      if (typeof proFormHeight.value !== 'number') return;
-      if (props.layout === 'grid' && computedExpand.value) {
-        const { minExpandRows } = computedExpand.value;
-        const rows = rowBoundaries.value;
-        const boundary = rows[minExpandRows - 1];
-        const arithmeticHeight =
-          minExpandRows * rowHeight.value +
-          (minExpandRows - 1) * (props.rowGap ?? 16);
-        const candidate =
-          rows.length > 0
-            ? (boundary ?? +proFormHeight.value)
-            : arithmeticHeight;
-        collapseHeight.value = Math.min(candidate, +proFormHeight.value);
-        showExpandToggle.value =
-          rows.length > 0
-            ? rows.length > minExpandRows
-            : +proFormHeight.value - collapseHeight.value > 1;
-        if (showExpandToggle.value) {
-          setInitExpandStatus();
+  if (inSetup) {
+    watchEffect(
+      () => {
+        if (typeof proFormHeight.value !== 'number') return;
+        if (props.layout === 'grid' && computedExpand.value) {
+          const { minExpandRows } = computedExpand.value;
+          const rows = rowBoundaries.value;
+          const boundary = rows[minExpandRows - 1];
+          const arithmeticHeight =
+            minExpandRows * rowHeight.value +
+            (minExpandRows - 1) * (props.rowGap ?? 16);
+          const candidate =
+            rows.length > 0
+              ? (boundary ?? +proFormHeight.value)
+              : arithmeticHeight;
+          collapseHeight.value = Math.min(candidate, +proFormHeight.value);
+          showExpandToggle.value =
+            rows.length > 0
+              ? rows.length > minExpandRows
+              : +proFormHeight.value - collapseHeight.value > 1;
+          if (showExpandToggle.value) {
+            setInitExpandStatus();
+          }
+        } else {
+          showExpandToggle.value = false;
         }
-      } else {
-        showExpandToggle.value = false;
-      }
-    },
-    { flush: 'post' }
-  );
+      },
+      { flush: 'post' }
+    );
+  }
 
   // 首次测量完成前、非 grid 布局或未启用折叠时不施加高度约束
   const currentHeight = computed(() => {

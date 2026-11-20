@@ -59,7 +59,6 @@ import {
 } from '../../../component-provider/constants';
 import { useForm } from '../../hooks/useForm';
 import { getInitProps, warnUnknownComponent } from './utils';
-import { useLocale } from '../../../../locale';
 
 const cloneDeepIfObject = (val: unknown) =>
   // 原始值直接传递，引用值克隆快照
@@ -81,8 +80,6 @@ const props = withDefaults(defineProps<Props>(), {
   path: '',
 });
 
-const { t } = useLocale();
-
 const form = useForm(false);
 
 const componentRef = ref<any>();
@@ -93,8 +90,7 @@ const emit = defineEmits<{
 
 /*
  * 派生 FormItem 校验上下文：保留父级 id、clearValidate 与 blur 通路，变更回调置空。
- * 控件（含包装组件内部与插槽内的宿主控件）的值变更统一经字段事件回传一次，
- * 不在宿主上下文内自报，避免同一字段同一 tick 触发两遍校验
+ * 控件（含包装组件内部与插槽内的宿主控件）的值变更统一经字段事件回传一次。
  */
 const formItemContext = useInjectFormItemContext();
 useProvideFormItemContext({
@@ -147,6 +143,13 @@ const baseInjectConfig = baseConfigKey
   : undefined;
 const subtypeInjectConfig = subtypeConfigKey
   ? getInjectConfig(subtypeConfigKey)
+  : undefined;
+
+const baseInjectProps = baseInjectConfig
+  ? inject(baseInjectConfig.injectionKey as any, baseInjectConfig.default)
+  : undefined;
+const subtypeInjectProps = subtypeInjectConfig
+  ? inject(subtypeInjectConfig.injectionKey as any, subtypeInjectConfig.default)
   : undefined;
 // 全量 componentVars：运行期新增的自定义组件键由此兜底读取
 const componentVars = inject(INJECT_COMPONENT_VARS, undefined);
@@ -206,15 +209,14 @@ const parentDisabled = useInjectDisabled();
 const groupedAttrs = computed(() => {
   // 库内置默认（基础键 → 子类型键）之后再铺项目配置，项目配置始终覆盖库默认
   const currentInjectProps = {
-    ...getObject(baseInjectConfig?.default),
-    ...getObject(subtypeInjectConfig?.default),
+    ...getObject(toValue(baseInjectProps)),
+    ...getObject(toValue(subtypeInjectProps)),
     ...getObject(toValue(componentVars)?.[baseConfigKey]),
     ...getObject(toValue(componentVars)?.[subtypeConfigKey]),
   };
   const initProps = getInitProps(
     { component: props.component, picker: attrs.picker } as Field,
-    currentInjectProps,
-    t
+    currentInjectProps
   );
   const effectiveModelProp = attrs.modelProp ?? initProps.modelProp ?? 'value';
   // 未赋值（undefined）的键不作为显式值下发，保留注入默认值与占位符兜底

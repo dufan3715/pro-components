@@ -2,7 +2,7 @@
 /**
  * 判别性用例编号卫兵：同一包内编号必须唯一
  *
- * @description 扫描 `packages/<pkg>/__tests__/**\/*.spec.ts` 中以 `编号:` 开头的字符串字面量
+ * @description 扫描 `packages/<pkg>/__tests__/**\/*.spec.ts` 与 `e2e/**\/*.spec.ts` 中以 `编号:` 开头的字符串字面量
  * 与独立的编号字面量（覆盖 `it('编号: ...')`、`it('编号 [判别]: ...')` 与 `it.each` 参数表内 `id: '编号'` 等写法），
  * 同一编号出现在多个**不同行**即视为冲突（跨包同号用于同构用例，属预期，不做限制）。
  * 发现冲突时打印 编号 → 文件:行 清单并以非零码退出，供本地与 CI 门禁使用。
@@ -68,14 +68,51 @@ for (const pkg of readdirSync(PACKAGES_DIR, { withFileTypes: true })) {
   }
 }
 
-if (conflicts.length === 0) {
-  console.log('[check-test-ids] 用例编号在同一包内唯一 ✓');
+const e2eConflicts = [];
+try {
+  const e2eFiles = collectSpecFiles('e2e');
+  const seen = new Map();
+  for (const file of e2eFiles) {
+    const lines = readFileSync(file, 'utf8').split('\n');
+    lines.forEach((line, index) => {
+      const idsOnLine = [
+        ...line.matchAll(NAMED_PATTERN),
+        ...line.matchAll(BARE_PATTERN),
+      ];
+      for (const match of idsOnLine) {
+        const id = match[1];
+        const hits = seen.get(id) ?? [];
+        const where = `${file}:${index + 1}`;
+        if (!hits.includes(where)) hits.push(where);
+        seen.set(id, hits);
+      }
+    });
+  }
+  for (const [id, hits] of seen) {
+    if (hits.length > 1) e2eConflicts.push({ pkg: 'e2e', id, hits });
+  }
+} catch {
+  // e2e 目录缺失时不阻断
+}
+
+if (conflicts.length === 0 && e2eConflicts.length === 0) {
+  console.log('[check-test-ids] 用例编号在包内与 e2e 唯一 ✓');
   globalThis.process.exit(0);
 }
 
-console.error('[check-test-ids] 同一包内存在重复的判别性用例编号：');
-for (const { pkg, id, hits } of conflicts) {
-  console.error(`  ${pkg} → ${id}`);
-  for (const hit of hits) console.error(`      ${hit}`);
+if (conflicts.length > 0) {
+  console.error('[check-test-ids] 同一包内存在重复的判别性用例编号：');
+  for (const { pkg, id, hits } of conflicts) {
+    console.error(`  ${pkg} → ${id}`);
+    for (const hit of hits) console.error(`      ${hit}`);
+  }
+}
+
+if (e2eConflicts.length > 0) {
+  console.error('[check-test-ids] e2e 存在重复的判别性用例编号：');
+  for (const { id, hits } of e2eConflicts) {
+    console.error(`  e2e → ${id}`);
+    for (const hit of hits) console.error(`      ${hit}`);
+  }
 }
 globalThis.process.exit(1);

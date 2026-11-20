@@ -2,6 +2,8 @@
 
 基于 Element Plus Form 的高级表单封装，通过 `fields` 配置驱动渲染。
 
+> **演示环境**：本页示例运行在对应包的 `ProComponentProvider` 下，因此会展示内置默认占位符与组件默认值。复制示例到项目时，请同样使用 `ProComponentProvider` 包裹 `ProForm`；未使用 Provider 时不会注入这些默认文案。
+
 ## 何时使用
 
 - 需要通过配置生成表单，而不是手写大量模板
@@ -206,4 +208,8 @@ const form = useForm<FormData>({ name: '' }, [
 - [复杂表单](./demos/complex/)
 - [使用自定义组件](./demos/custom-component/)
 - [处理逻辑联动](./demos/linkage/)
+- [全部组件](./demos/all-components/)
 - [高级：拓展、覆盖组件](./demos/advanced-component-typing/)
+- [容器扩展](./demos/extension-containers/)
+- [嵌套字段](./demos/extension-nested-fields/)
+- [属性与样式标记](./demos/extension-attrs-styles/)

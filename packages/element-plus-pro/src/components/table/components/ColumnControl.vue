@@ -37,27 +37,32 @@ const { t } = useLocale();
 const checkAll = ref(false);
 const indeterminate = ref(false);
 
-const getColumnKey = (column: Column) => {
+const getColumnIdentity = (column: Column) => {
   // 空字符串 key 视为未提供，回退 prop（与列渲染口径一致）
   const rawKey = column.key || column.prop;
   if (rawKey === undefined || rawKey === null || rawKey === '')
     return undefined;
-  return normalizePathKey(rawKey);
+  return {
+    rawKey: String(rawKey),
+    normalizedKey: normalizePathKey(rawKey),
+  };
 };
 
 const checkedColumnsOptions = computed<
   Array<{
     label: string;
     value: string;
+    rawKey: string;
     checked: boolean;
     disabled: boolean;
     column: Column;
   }>
 >(() =>
   props.columns.filter(isObjectItem).flatMap(item => {
-    const key = getColumnKey(item);
+    const identity = getColumnIdentity(item);
     // 无 key/prop 列不进入列控面板
-    if (key === undefined) return [];
+    if (identity === undefined) return [];
+    const { rawKey, normalizedKey: key } = identity;
     // 默认排除内部序号列 __INDEX__ 及显式指定的 excludedKeys
     if (
       key === '__INDEX__' ||
@@ -82,6 +87,7 @@ const checkedColumnsOptions = computed<
     return {
       label,
       value: key,
+      rawKey,
       checked: !toValue(item.hidden) || !!disabled,
       disabled: !!disabled,
       column: item,
@@ -105,7 +111,7 @@ const checkedColumnKeys = computed({
     const checkedSet = new Set(val);
     checkedColumnsOptions.value.forEach(item => {
       if (item.disabled || item.checked === checkedSet.has(item.value)) return;
-      props.table?.setColumn(item.value as any, {
+      props.table?.setColumn(item.rawKey as any, {
         hidden: !checkedSet.has(item.value),
       });
     });

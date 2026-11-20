@@ -1,4 +1,5 @@
 import type { RequiredComponentVars } from '../types';
+import { defaultDisplayValue } from '../../form/utils/defaultDisplay';
 import type { InjectionKey, Component } from 'vue';
 import { type ComputedRef } from 'vue';
 
@@ -29,13 +30,29 @@ export const INJECT_CONFIG: {
       inputAlign: 'right',
       errorMessageAlign: 'right',
       required: 'auto',
+      validateFirst: true,
       scrollToError: true,
       scrollToErrorPosition: 'nearest',
     },
   },
+  'pro-field-popup': {
+    injectionKey: Symbol(''),
+    // 底部区域属于字段级内容
+    ignoreProps: ['footer'],
+    default: {
+      position: 'bottom',
+      round: true,
+      safeAreaInsetBottom: true,
+      closeOnClickOverlay: true,
+    },
+  },
   field: {
     injectionKey: Symbol(''),
-    default: { clearable: true },
+    default: {
+      clearable: true,
+      maxlength: 100,
+      _localPlaceholderKey: 'input.placeholder',
+    },
   },
   switch: {
     injectionKey: Symbol(''),
@@ -43,7 +60,7 @@ export const INJECT_CONFIG: {
   },
   stepper: {
     injectionKey: Symbol(''),
-    default: {},
+    default: { min: 0, max: 999 },
   },
   rate: {
     injectionKey: Symbol(''),
@@ -51,7 +68,7 @@ export const INJECT_CONFIG: {
   },
   slider: {
     injectionKey: Symbol(''),
-    default: {},
+    default: { min: 0, max: 100 },
   },
   uploader: {
     injectionKey: Symbol(''),
@@ -67,27 +84,61 @@ export const INJECT_CONFIG: {
   },
   picker: {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popup: true,
+      showToolbar: false,
+      _localPlaceholderKey: 'select.placeholder',
+      displayFormatter: (value, context) =>
+        defaultDisplayValue('picker', value, context?.attrs),
+    },
   },
   'date-picker': {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popup: true,
+      showToolbar: false,
+      _localPlaceholderKey: 'select.placeholder',
+      displayFormatter: value => defaultDisplayValue('date-picker', value),
+    },
   },
   'time-picker': {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popup: true,
+      showToolbar: false,
+      _localPlaceholderKey: 'select.placeholder',
+      displayFormatter: value => defaultDisplayValue('time-picker', value),
+    },
   },
   cascader: {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popup: { showHeader: false },
+      _localPlaceholderKey: 'select.placeholder',
+      _localTitleKey: 'select.placeholder',
+      popupConfirmEventName: 'onFinish',
+      popupCancelEventName: 'onClose',
+      displayFormatter: (value, context) =>
+        defaultDisplayValue('cascader', value, context?.attrs),
+    },
   },
   area: {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popup: true,
+      showToolbar: false,
+      _localPlaceholderKey: 'select.placeholder',
+      displayFormatter: (value: any, context: any) =>
+        defaultDisplayValue('area', value, context?.attrs),
+    } as any,
   },
   signature: {
     injectionKey: Symbol(''),
-    default: {},
+    default: {
+      popupConfirmEventName: 'onSubmit',
+      popupCancelEventName: 'onClear',
+      popupConfirmPayload: (args: any[]) => args[0]?.image,
+    },
   },
   button: {
     injectionKey: Symbol(''),

@@ -89,6 +89,28 @@ describe('控制组件与全局 Provider 测试', () => {
   });
 
   // ----------------------------------------------------
+  // CC-03b [判别]: 括号 key 回写保持原始形态，能命中 core 的 key 匹配
+  // ----------------------------------------------------
+  it('CC-03b [判别]: 括号路径 key 勾选回写仍命中原始列', async () => {
+    const table = useTable({
+      columns: [{ key: 'tags[0]', label: '标签', hidden: false }] as any,
+      data: [],
+    });
+    const wrapper = mount(ColumnControl, {
+      props: { columns: table.columns.value, table },
+      global: { stubs: { transition: false } },
+    });
+    await flushPromises();
+
+    const vm = wrapper.vm as any;
+    vm.checkedColumnKeys = [];
+    await flushPromises();
+
+    expect(table.columns.value[0].hidden).toBe(true);
+    wrapper.unmount();
+  });
+
+  // ----------------------------------------------------
   // CC-01 [判别]: disabledKeys 列强制展示且不可取消，清空勾选仅写翻转列
   // ----------------------------------------------------
   it('CC-01 [判别]: disabledKeys 列强制展示且不可取消勾选，清空勾选仅写入状态翻转的列', async () => {

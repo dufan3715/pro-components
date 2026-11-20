@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { useForm } from '../src/components/form';
 import ProForm from '../src/components/form/components/ProForm/index.vue';
 import { useFormPopup } from '../src/components/form/hooks/useFormPopup';
+import { asInternal } from './helpers/internal';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -31,23 +32,23 @@ describe('跨包一致性 · vant-pro', () => {
 
   it('open 未携带初值时清空上一次弹层的残留值', () => {
     const popup = useFormPopup(true);
-    popup.open('address', ['110000', '110100']);
-    expect(popup.popupFieldValue.value).toEqual(['110000', '110100']);
+    popup.open({ path: 'address', value: ['110000', '110100'] });
+    expect(popup.value.value).toEqual(['110000', '110100']);
 
     // 连续打开另一个字段且不带初值：不得显示上一个字段的旧值
-    popup.open('birthday');
-    expect(popup.popupFieldValue.value).toBeUndefined();
-    expect(popup.popupFieldPath.value).toBe('birthday');
+    popup.open({ path: 'birthday' });
+    expect(popup.value.value).toBeUndefined();
+    expect(asInternal(popup)._popupFieldPath.value).toBe('birthday');
   });
 
-  it('open/close/open 流程下值语义不变', () => {
+  it('open/dispose/open 流程下值语义不变', () => {
     const popup = useFormPopup(true);
-    popup.open('a', 1);
-    popup.close();
-    expect(popup.popupFieldValue.value).toBeUndefined();
+    popup.open({ path: 'a', value: 1 });
+    popup.dispose();
+    expect(popup.value.value).toBeUndefined();
     expect(popup.visible.value).toBe(false);
-    popup.open('b', 2);
-    expect(popup.popupFieldValue.value).toBe(2);
+    popup.open({ path: 'b', value: 2 });
+    expect(popup.value.value).toBe(2);
   });
 
   // ----------------------------------------------------

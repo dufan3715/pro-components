@@ -1,13 +1,55 @@
 <script setup lang="ts">
+import { computed, nextTick, provide } from 'vue';
 import { useData } from 'vitepress';
 import DefaultTheme from 'vitepress/theme';
-import { nextTick, provide } from 'vue';
 import AntdvNextLayout from './AntdvNextLayout.vue';
+import AntdvNextMobileLayout from './AntdvNextMobileLayout.vue';
 import AntdvLayout from './AntdvLayout.vue';
 import ElLayout from './ElLayout.vue';
 import VantLayout from './VantLayout.vue';
+import { ProComponentProvider as VantProvider } from '@qin-ui/vant-pro';
+import { ProComponentProvider as AntdvProvider } from '@qin-ui/antd-vue-pro';
+import { ProComponentProvider as AntdvNextProvider } from '@qin-ui/antdv-next-pro';
+import { ProComponentProvider as ElementProvider } from '@qin-ui/element-plus-pro';
+import { ProComponentProvider as MobileProvider } from '@qin-ui/antdv-next-mobile-pro';
 
-const { isDark } = useData();
+const { isDark, page } = useData();
+
+const lib = computed(() => page.value.relativePath.split('/')[0]);
+
+const hostLayout = computed(() => {
+  switch (lib.value) {
+    case 'vant-pro':
+      return VantLayout;
+    case 'antd-vue-pro':
+      return AntdvLayout;
+    case 'antdv-next-pro':
+      return AntdvNextLayout;
+    case 'element-plus-pro':
+      return ElLayout;
+    case 'antdv-next-mobile-pro':
+      return AntdvNextMobileLayout;
+    default:
+      return undefined;
+  }
+});
+
+const proProvider = computed(() => {
+  switch (lib.value) {
+    case 'vant-pro':
+      return VantProvider;
+    case 'antd-vue-pro':
+      return AntdvProvider;
+    case 'antdv-next-pro':
+      return AntdvNextProvider;
+    case 'element-plus-pro':
+      return ElementProvider;
+    case 'antdv-next-mobile-pro':
+      return MobileProvider;
+    default:
+      return undefined;
+  }
+});
 
 const enableTransitions = () =>
   'startViewTransition' in document &&
@@ -45,15 +87,13 @@ provide('toggle-appearance', async ({ clientX: x, clientY: y }: MouseEvent) => {
 </script>
 
 <template>
-  <ElLayout>
-    <AntdvNextLayout>
-      <AntdvLayout>
-        <VantLayout>
-          <DefaultTheme.Layout />
-        </VantLayout>
-      </AntdvLayout>
-    </AntdvNextLayout>
-  </ElLayout>
+  <component :is="hostLayout" v-if="hostLayout">
+    <component :is="proProvider" v-if="proProvider">
+      <DefaultTheme.Layout />
+    </component>
+    <DefaultTheme.Layout v-else />
+  </component>
+  <DefaultTheme.Layout v-else />
 </template>
 
 <style>

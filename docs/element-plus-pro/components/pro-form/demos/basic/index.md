@@ -14,11 +14,13 @@ import Demo from './demo.vue'
 
 :::
 
-### 表单展示
+## 表单展示
 
 <br />
-<Demo />
+<div class="demo-scroll vp-raw">
+  <Demo />
+</div>
 
-### 代码实现
+## 代码实现
 
 <<< ./demo.vue

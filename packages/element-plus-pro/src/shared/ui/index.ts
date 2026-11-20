@@ -126,7 +126,6 @@ export const useDisabledContext = () => {
 export const useDisabledContextProvider = (
   disabled: MaybeRefOrGetter<boolean | undefined>
 ) => {
-  // 与父级禁用上下文合并：未声明时保持继承，声明时（含 false）覆盖
   const parentDisabled = useDisabledContext();
   provide(
     DisabledContextKey,

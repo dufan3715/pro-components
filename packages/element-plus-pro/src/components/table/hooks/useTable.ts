@@ -40,7 +40,7 @@ import type { Ref } from 'vue';
  * interface User { name: string; age: number }
  *
  * const table: Table<SearchParams, User> = useTable({
- *   columns: [{ prop: 'name', title: '姓名' }],
+ *   columns: [{ prop: 'name', label: '姓名' }],
  * })
  *
  * table.columns.value                  // 访问列配置
@@ -109,8 +109,8 @@ type UseTableParams<
  *
  * const table = useTable<SearchParams, User>({
  *   columns: [
- *     { prop: 'name', title: '姓名', width: 120 },
- *     { prop: 'age', title: '年龄', width: 80 },
+ *     { prop: 'name', label: '姓名', width: 120 },
+ *     { prop: 'age', label: '年龄', width: 80 },
  *   ],
  *   data: [],
  *   pageParam: { current: 1, pageSize: 20, total: 0 },

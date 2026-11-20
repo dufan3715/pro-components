@@ -109,26 +109,3 @@ const componentVars: ComponentVars = {
     </Card>
   </ProComponentProvider>
 </template>
-
-<style scoped lang="less">
-.vp-doc .pro-table {
-  :deep {
-    table {
-      display: table;
-      margin: 0;
-      overflow-x: initial;
-
-      tr {
-        background-color: initial;
-        border-top: initial;
-        transition: initial;
-      }
-
-      th,
-      td {
-        border: initial;
-      }
-    }
-  }
-}
-</style>

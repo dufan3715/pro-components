@@ -8,12 +8,14 @@
 import Demo from './demo.vue'
 </script>
 
-### 运行时渲染演示
+## 运行时渲染演示
 
 <br />
-<Demo />
+<div class="vp-raw">
+  <Demo />
+</div>
 
-### 1. 扩充类型定义
+## 1. 扩充类型定义
 
 在你的项目中（例如 `src/typings/vant-pro.d.ts` 或 `env.d.ts` 中），对 `@qin-ui/vant-pro` 的 `ComponentMap` 接口进行声明合并。
 
@@ -31,7 +33,7 @@ declare module '@qin-ui/vant-pro' {
 }
 ```
 
-### 2. 代码实现
+## 2. 代码实现
 
 在运行时使用 `ProComponentProvider` 注入实际的组件实例，并使用 `useForm` 进行渲染：
 

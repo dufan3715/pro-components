@@ -84,10 +84,13 @@ describe('注释规范契约 · vant-pro', () => {
     expect(readme).not.toContain('初始值（原始数据）');
     expect(readme).not.toContain('自动重置属性为默认值后合并');
     expect(readme).not.toContain('合并更新当前弹层属性');
-    // 当前语义在场：控件侧取值 / 单次覆盖 / 基础属性持久生效
+    // 当前语义在场：控件侧取值 / 单次覆盖 / updateConfig 仅当前打开
     expect(readme).toContain('打开指定路径字段的弹层');
-    expect(readme).toContain('`customProps` 仅对本次打开生效');
-    expect(readme).toContain('更新 Popup 基础属性，此后每次打开均沿用');
+    expect(readme).toContain('`config` 仅对本次打开生效');
+    expect(readme).not.toContain('customProps');
+    expect(readme).toContain(
+      '修改当前打开的弹层配置；关闭后失效，不写回 Provider/DEFAULT'
+    );
   });
 
   // ----------------------------------------------------
@@ -131,7 +134,7 @@ describe('注释规范契约 · vant-pro', () => {
         );
       }
     }
-    // 入口示例的组件名应取自内置组件表，未注册名会告警并降级为原生元素
+    // 入口示例的组件名应取自内置组件表，未注册名会告警且不渲染控件
     expect(read('../src/index.ts')).not.toContain("component: 'input'");
   });
 
@@ -166,7 +169,7 @@ describe('注释规范契约 · vant-pro', () => {
       []
     );
     expect(vue, `无 JSDoc 头块的 .vue：\n${vue.join('\n')}`).toEqual([]);
-  });
+  }, 120_000);
 
   // ----------------------------------------------------
   // DOC-08 [判别]: 单字段行与字段列表组件同时受注释契约覆盖

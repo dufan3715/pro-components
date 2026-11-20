@@ -34,7 +34,7 @@ describe('useForm', () => {
     warnSpy.mockRestore();
   });
 
-  it('UF-05 单参 undefined 等同 false', () => {
+  it('UF-05 单参 undefined 使用根实例', () => {
     const form = useForm(undefined);
     expect(form.formData).toBeDefined();
     expect(typeof form.getFormData).toBe('function');
@@ -148,7 +148,19 @@ describe('useForm', () => {
     expect(parentForm.getFormData('a')).toBeUndefined();
   });
 
-  describe('createFormProxy (T29 / S2 / 5.8)', () => {
+  it('UF-06 [判别]: options.fieldIdentityKeys 透传到字段标识解析', () => {
+    const form = useForm(
+      {},
+      [{ name: 'nameKey', path: 'pathKey', label: '字段' }] as any,
+      true,
+      { fieldIdentityKeys: ['path'] }
+    );
+
+    expect(form.getField('pathKey')?.label).toBe('字段');
+    expect(form.getField('nameKey')).toBeUndefined();
+  });
+
+  describe('createFormProxy 代理行为', () => {
     it('代理属性读写与反射 API 完整性', () => {
       const current = {
         formData: { count: 1 },
@@ -170,7 +182,7 @@ describe('useForm', () => {
       expect(Object.getOwnPropertyDescriptor(proxy, 'formData')).toBeDefined();
     });
 
-    it('方法引用记忆化（解决 5.8 引用不稳定缺陷）', () => {
+    it('方法引用按实例记忆化', () => {
       const current = {
         setFormData: vi.fn((key: string, val: any) => ({ [key]: val })),
       };
@@ -208,6 +220,13 @@ describe('useForm', () => {
       expect(proxy.formData.id).toBe('B');
       expect(proxy.getFormData()).toBe('B');
       expect(formB.getFormData).toHaveBeenCalledTimes(1);
+
+      // 反射 API 同步路由到新实例
+      expect(Object.keys(proxy)).toEqual(Object.keys(formB));
+      expect(Object.getOwnPropertyDescriptor(proxy, 'formData')).toBeDefined();
+      (proxy as any).formData = { id: 'B2' };
+      expect(formB.formData).toEqual({ id: 'B2' });
+      expect(formA.formData).toEqual({ id: 'A' });
     });
   });
 

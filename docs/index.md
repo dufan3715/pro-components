@@ -18,6 +18,9 @@ hero:
     - theme: alt
       text: vant-pro
       link: /vant-pro/guide/introduction
+    - theme: alt
+      text: antdv-next-mobile-pro
+      link: /antdv-next-mobile-pro/guide/introduction
 
 features:
   - title: antdv-next-pro
@@ -32,4 +35,7 @@ features:
   - title: vant-pro
     details: 基于 vant 4.x 的移动端高级组件库，提供 ProForm 等封装组件。
     link: /vant-pro/guide/introduction
+  - title: antdv-next-mobile-pro
+    details: 基于 antdv-next mobile 的移动端高级组件库，与 antdv-next 同构的 API，提供 ProForm 等封装组件。
+    link: /antdv-next-mobile-pro/guide/introduction
 ---

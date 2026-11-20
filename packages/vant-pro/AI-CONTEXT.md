@@ -41,20 +41,22 @@ import { ProForm, useForm, useFormPopup } from '@qin-ui/vant-pro';
 `area`->Area · `signature`->Signature · `button`->Button · `custom`->用户自定义组件
 
 > **`field` 特殊**：直接渲染 `van-field`，无内部控件包裹，所有属性绑到 van-field（用于纯文本/密码/数字输入）。
-> `picker`/`date-picker`/`time-picker`/`cascader`/`area`/`signature` 通常配合 `popup: true` 使用弹窗模式。
+> `picker`/`date-picker`/`time-picker`/`cascader`/`area` 默认 `popup: true`（单元格 + 共享弹层）；需要内联控件时显式 `popup: false`。`signature` 默认内联；显式 popup 时由 Signature 自带 submit/clear 经 `popupConfirmPayload` 自动写回/取消。
 > 写 Field 中输入控件的具体属性前，**属性名/类型以 https://vant-ui.com 官方文档为准**。
 
 ### 隐式默认行为（INJECT_CONFIG，易踩坑）
 
-由 `ProComponentProvider` 注入，优先级低于 Field 配置。**vant 版预设极简**，仅以下两项有默认值，其余内置组件（switch/stepper/rate/slider/uploader/checkbox-group/radio-group/picker/date-picker/time-picker/cascader/area/signature/button）均 `{}` 无预设；表单右对齐与校验滚动定位属移动端体验默认，可在 Field 或 `componentVars` 中覆盖。下表为**库内置默认**，项目 Provider 可能已按 key 覆盖部分值，最终以现场读取的实际配置为准（见「项目级覆盖层」）：
+由 `ProComponentProvider` 注入，优先级低于 Field 配置。默认值集中在**表单布局、清空与弹层体验**：`pro-form` 右对齐、首错校验与失败滚动；`field` 默认 `{ clearable: true, maxlength: 100 }`（`maxlength` 仅输入类字段，弹层触发字段不传）；`stepper` 默认 `{ min: 0, max: 999 }`、`slider` 默认 `{ min: 0, max: 100 }`；选择类控件默认单元格 + 共享弹层。其余 `switch`/`rate`/`uploader`/`checkbox-group`/`radio-group`/`button` 均 `{}` 无预设。下表为**库内置默认**，项目 Provider 可能已按 key 覆盖部分值，最终以现场读取的实际配置为准（见「项目级覆盖层」）：
 
-| component  | 默认预设                                                                                                                                                         |
-| :--------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pro-form` | `{ inputAlign: 'right', errorMessageAlign: 'right', required: 'auto', scrollToError: true, scrollToErrorPosition: 'nearest' }` -> 表单项右对齐、校验失败自动滚动 |
-| `field`    | `{ clearable: true }`                                                                                                                                            |
+| component                                         | 默认预设                                                                                                                                                                          |
+| :------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pro-form`                                        | `{ inputAlign: 'right', errorMessageAlign: 'right', required: 'auto', validateFirst: true, scrollToError: true, scrollToErrorPosition: 'nearest' }` -> 右对齐、首错校验、失败滚动 |
+| `field`                                           | `{ clearable: true }`                                                                                                                                                             |
+| `picker` / `date-picker` / `time-picker` / `area` | `{ popup: true }` -> 默认单元格 + 共享弹层；内联用 `popup: false`                                                                                                                 |
+| `cascader`                                        | `{ popup: { showHeader: false } }` -> 使用 Cascader 宿主 header，隐藏共享弹层头部                                                                                                 |
 
 > `modelProp` 默认 `'modelValue'`（vant 统一约定，即 `v-model:modelValue`）。
-> **占位符由 locale 兜底**：未显式设置 `placeholder` 时自动生成（`input.placeholder`），语言随宿主 vant 语言自动切换。
+> **占位符由 Provider 解析 `_localPlaceholderKey`**：INJECT_CONFIG 只保存 locale key；使用 ProComponentProvider 且未显式设置 `placeholder` 时按 key 生成，未使用 Provider 时不注入。
 
 ### 项目级覆盖层（写码前必查，实时生效）
 
@@ -110,13 +112,20 @@ useForm(true | false)                          // 重载二：仅拿实例（roo
 | `form.setField(path, patch)` / `setField(path, prev=>({...}))`                        | 字段增改查；默认合并，`{updateType:'rewrite'}` 覆盖；支持函数式更新；`{all:true}` 批量更新所有匹配                         |
 | `form.deleteField` / `form.appendField` / `form.prependField` / `form.getParentField` | 字段增删查；均支持 `{all:true}`；`appendField(undefined, f)` 末尾追加、`prependField(undefined, f)` 开头插入，入参可为数组 |
 | `form.formRef`                                                                        | 底层 vant Form 实例引用（Ref），`formRef.value?.validate()` / `.resetValidation()`                                         |
-| `form.formPopup`                                                                      | **vant 独有**：弹窗管理对象，`open(path)` / `close()` / `visible` / `props` / `updateProps()`                              |
+
+| 组件级弹层事件名由 Provider 组件默认配置声明：`popupConfirmEventName` / `popupCancelEventName`，缺省 `onConfirm` / `onCancel`；Vant Cascader 默认 `onFinish` / `onClose`，BaseField 不再判断具体组件名。
+
+弹层清空按钮内容由 `popup.clearIcon` 或 Provider `componentVars['pro-field-popup'].clearIcon` 配置，仅 popup 模式生效；按钮/aria/事件由 FieldClear 保留。
+
+`form.formPopup` | **vant 独有**：弹窗管理对象，`open({ path, value, config, onConfirm, onClose })` / `confirm()` / `cancel()` / `dispose()` / `visible` / `config` / `updateConfig()` |
 
 ### useFormPopup -- 弹窗管理（vant 独有 Hook）
 
 `useForm` 内部已集成 `formPopup`，通常直接用 `form.formPopup`。也可独立使用：`useFormPopup(true)`。
 
-成员：`open(path)` / `close()` / `visible`（computed）/ `popupFieldPath`（Ref）/ `popupFieldValue`（Ref）/ `props`（reactive，默认 `{ position:'bottom', round:true, safeAreaInsetBottom:true }`）/ `updateProps(props)`。
+成员：`open(options)` / `confirm()` / `cancel()` / `dispose()` / `visible`（computed）/ `config`（只读 Ref，当前打开 FieldPopupConfig；关闭后清空；Provider/DEFAULT 由 FieldPopup 注入）/ `value`（只读 Ref）/ `updateValue(value)` / `updateConfig(config)`（仅当前打开）。
+
+`open` 只接受选项对象 `open({ path, value, config, onConfirm, onClose })`（可登记写回与关闭回调）。
 
 ### useFields / useFormRef -- 辅助 Hook
 
@@ -153,7 +162,7 @@ useForm(true | false)                          // 重载二：仅拿实例（roo
 
 ### Popup 弹窗模式（vant 移动端核心特性）
 
-移动端选择类字段（picker/date-picker/time-picker/cascader/area/signature）通常以**底部弹出层**形式展示。配置 `popup: true` 后：表单项以只读 `van-field` 展示，点击弹出 Popup，内部控件在 Popup 中渲染；确认则提交值，取消则丢弃修改。
+移动端选择类字段（picker/date-picker/time-picker/cascader/area）通常以**底部弹出层**形式展示；`signature` 默认内联；显式 popup 时由 Signature 自带 submit/clear 经 `popupConfirmPayload` 自动写回/取消。配置 `popup: true` 后：表单项以只读 `van-field` 展示，点击弹出**共享弹层**（每个表单实例一个外壳），内部控件在弹层中渲染；弹层顶部统一为「取消 · 标题 · 确定」，确认写回、取消丢弃。
 
 ```ts
 { path: 'city', component: 'picker', label: '城市',
@@ -163,8 +172,14 @@ useForm(true | false)                          // 重载二：仅拿实例（roo
 }
 ```
 
-- `popup`：`boolean` 或 `Partial<PopupProps>`（自定义弹窗属性，如 `position`/`round`）
+- Provider `field.clearable` 默认 true，作为所有字段外层默认；显式 false 可关闭；
+- `popup`：`boolean` 或 `FieldPopupConfig`（`showHeader` / `title` / `confirmText` / `cancelText` / `footer` / `clearIcon` + 透传 Vant Popup 属性，如 `position`/`round`）
 - `displayFormatter`：**(vant 独有)** 控制弹窗字段在只读 `van-field` 上的展示文本
+- `displayRender`：自定义展示区渲染器（组件或函数，ctx：`value`/`text`/`hasValue`/`disabled`/`clearable`/`open`/`clear`），替换默认只读文本
+- `picker` / `date-picker` / `time-picker` 默认关闭宿主 toolbar；`area` 无 `showToolbar`；`cascader` 使用宿主 header（标题由 Provider locale 注入），隐藏共享弹层头部
+- 弹层模式下 `field.getComponentRef()` 返回弹层内真实控件实例
+- 默认展示：`displayFormatter` 由 INJECT_CONFIG 组件 default 提供，可被 Provider componentVars 覆盖；formatter 接收 (value, { component, attrs })，返回 undefined 回退 JSON；area 标量 code 解析完整省 / 市 / 区县路径；数组/对象弹层字段绑定原始值会在 dev 触发 Vant `Field.modelValue` 类型警告（宿主 prop 类型限制，不影响校验与生产行为）；
+- 弹层校验使用原始字段值，`displayFormatter` 只影响展示；确认写回后执行 `trigger` 为 `onChange` 的规则，未声明 trigger 视为 `onChange`；取消/遮罩不校验，显式 `onBlur` 规则不在 popup 中执行；`form.formPopup` 提供 `open(options)` / `confirm()` / `cancel()` / `dispose()` / `config`
 
 ## 反模式
 
