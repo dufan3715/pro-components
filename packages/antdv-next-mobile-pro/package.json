@@ -1,6 +1,6 @@
 {
   "name": "@qin-ui/antdv-next-mobile-pro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "基于 antdv-next mobile 和 @qin-ui/pro-components-core 封装的移动端高级表单组件库",
   "bin": {
     "antdv-next-mobile-pro": "./bin/init-ai.mjs"
