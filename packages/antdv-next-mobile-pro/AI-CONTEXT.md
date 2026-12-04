@@ -126,6 +126,15 @@ import {
 
 `component` / `formItemContainer` / `componentContainer` / `valueFormatter` / `fields` / `slots` / `modelProp` / `popup`。
 
+### 联动字段的循环类型推断（computed 需标注返回类型）
+
+`useForm(initData, fields)` 的内联字段配置中，`computed` 的 getter 读取该表单自身的数据（`formData` / `form.formData`）会形成循环类型推断，`vue-tsc` 报 `TS7022` / `TS7024`，且同一字段数组内其它属性一并失去类型检查。
+
+- 推荐 1（逐字段）：`hidden: computed((): boolean => formData.maritalStatus !== 'married')`
+- 推荐 2（整体）：`const form: ReturnType<typeof useForm<FormData>> = useForm<FormData>({}, [...])`
+
+`computed<boolean>(() => ...)`、在 getter 体内用 `as` 断言、把 `computed` 抽到参数外均不能断环。
+
 ## 实例成员速查
 
 ### useForm -- 表单实例

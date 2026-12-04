@@ -36,7 +36,9 @@ const form = useForm<FormData>(
       placeholder: '请输入配偶姓名',
       // [!code highlight]
       // 方式 1：使用 computed 关联依赖
-      hidden: computed(() => form.formData.maritalStatus !== 'married'),
+      hidden: computed(
+        (): boolean => form.formData.maritalStatus !== 'married'
+      ),
     },
     {
       path: 'spouseAge',
@@ -44,7 +46,9 @@ const form = useForm<FormData>(
       component: 'input-number',
       // [!code highlight]
       // 方式 2：使用 computed 驱动禁用状态（也可用 ref）
-      disabled: computed(() => form.formData.maritalStatus !== 'married'),
+      disabled: computed(
+        (): boolean => form.formData.maritalStatus !== 'married'
+      ),
     },
     {
       path: 'spousePhone',

@@ -132,6 +132,17 @@ packages/
 - 坚持在包装层自行归一布尔属性时，归一结果必须与宿主接收端的**解析真值逐形态一致**：`''` 与同名属性形态（`hyphenate(key)`）为 `true`，其余取真值（`disabled="false"`、`disabled="0"` 等字符串与宿主一致地视为真），禁止按形态白名单收窄；
 - 反向约束：`@vue-ignore` 交叉内的宿主属性**只允许出现在透传路径**，不得作为业务判定依据直接读取。
 
+### 3.8 内联字段配置的循环类型推断断环 (`useForm` 自引用)
+
+- **触发条件**：字段配置内联作为 `useForm(initData, fields)` / `useFields(...)` 的实参，且其中 `computed` 的 getter 读取**该表单实例自身的数据**（`form.formData` / `form.getFormData()`，或从其解构出的 `formData`）；该类数据是字段联动的唯一实时来源——`useFormData` 对入参做顶层浅拷贝，外部对象不随表单更新；
+- **现象**：`vue-tsc` 报 `TS7022`（表单实例变量隐式 `any`）与 `TS7024`（getter 隐式返回 `any`），同一字段数组内其它属性（`path` / `hidden` / `options`）连带失去上下文类型；编辑器只在 getter 上画波浪线，易被误判为字段属性类型错误；
+- **推荐断环方式**（任选其一）：
+  1. 逐字段：给 getter 显式标注返回类型 —— `hidden: computed((): boolean => formData.maritalStatus !== 'married')`；
+  2. 整体：给表单实例变量标注类型 —— `const form: ReturnType<typeof useForm<D>> = useForm<D>({}, [...])`；
+- **备选**：字段较多时可将数组提到参数外部并显式标注 `const fields: Field<ComponentName, D>[] = [...]` 再传入；该写法要求字段配置离开内联位置，非必要不采用；
+- **无效手段**：`computed<boolean>(() => ...)`（泛型参数不参与 getter 返回类型推断）、在 getter 体内对数据源做 `as` 断言、把 `computed` 抽到参数外部（环位于表单实例与字段数组之间）；
+- 参数内**不加 `computed`** 直接读取表单数据时，除类型报错外，运行时还会因块级作用域 TDZ 崩溃。
+
 ---
 
 ## 四、多包同构防漂移纪律 (Anti-drift Protocols)
