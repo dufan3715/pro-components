@@ -1,7 +1,529 @@
-/*
- * demo 页以 .demo-scroll 包裹演示组件；
- * 移动端视口下保持桌面端内容宽度并横向滚动，桌面端不生效。
- */
+/* ==========================================================================
+ * 1. 品牌与设计令牌
+ * ========================================================================== */
+
+:root {
+  --vp-c-brand-1: #4f46e5;
+  --vp-c-brand-2: #4338ca;
+  --vp-c-brand-3: #5b5bd6;
+  --vp-c-brand-soft: rgba(99, 102, 241, 0.14);
+  --vp-nav-bg-color: rgba(255, 255, 255, 0.8);
+  --vp-font-family-base:
+    'Inter', ui-sans-serif, system-ui, -apple-system, 'PingFang SC',
+    'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --vp-font-family-mono:
+    'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+    'Liberation Mono', monospace;
+
+  --qin-gradient: linear-gradient(
+    120deg,
+    #4f46e5 0%,
+    #7c3aed 52%,
+    #0ea5e9 100%
+  );
+  --qin-radius: 12px;
+  --qin-shadow-1:
+    0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px -16px rgba(17, 24, 39, 0.24);
+  --qin-shadow-2:
+    0 2px 8px rgba(17, 24, 39, 0.06), 0 24px 48px -28px rgba(17, 24, 39, 0.32);
+
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: var(--qin-gradient);
+}
+
+html.dark {
+  --vp-c-brand-1: #a5b4fc;
+  --vp-c-brand-2: #5b5bd6;
+  --vp-c-brand-3: #4f46e5;
+  --vp-c-brand-soft: rgba(129, 140, 248, 0.16);
+  --vp-nav-bg-color: rgba(27, 27, 31, 0.78);
+
+  --qin-gradient: linear-gradient(
+    120deg,
+    #a5b4fc 0%,
+    #c4b5fd 52%,
+    #7dd3fc 100%
+  );
+  --qin-shadow-1:
+    0 1px 2px rgba(0, 0, 0, 0.32), 0 8px 24px -16px rgba(0, 0, 0, 0.5);
+  --qin-shadow-2:
+    0 2px 8px rgba(0, 0, 0, 0.4), 0 24px 48px -28px rgba(0, 0, 0, 0.6);
+}
+
+/* ==========================================================================
+ * 2. 全局基础
+ * ========================================================================== */
+
+::selection {
+  background-color: rgba(99, 102, 241, 0.2);
+}
+
+html.dark ::selection {
+  background-color: rgba(129, 140, 248, 0.28);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+ * 3. 顶部导航
+ * ========================================================================== */
+
+.VPNavBar.VPNavBar {
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.VPNavBarTitle .title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.VPNavBarMenuLink {
+  font-weight: 500;
+}
+
+.VPNavBarSearch .DocSearch-Button {
+  border-radius: 10px;
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+
+.VPNavBarSearch .DocSearch-Button:hover {
+  box-shadow: var(--qin-shadow-1);
+}
+
+/* ==========================================================================
+ * 4. 搜索弹窗
+ * ========================================================================== */
+
+.VPLocalSearchBox .shell {
+  border-radius: 14px;
+  box-shadow: var(--qin-shadow-2);
+}
+
+.VPLocalSearchBox .search-bar {
+  border-radius: 10px;
+}
+
+.VPLocalSearchBox .result {
+  border-radius: 8px;
+}
+
+/* ==========================================================================
+ * 5. 侧边栏
+ * ========================================================================== */
+
+.VPSidebarItem.level-0 > .item > .link > .text {
+  color: var(--vp-c-text-3);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.VPSidebarItem.level-1.is-link > .item > .link,
+.VPSidebarItem.level-2.is-link > .item > .link {
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  transition: background-color 0.25s;
+}
+
+.VPSidebarItem.level-1.is-link > .item > .link:hover,
+.VPSidebarItem.level-2.is-link > .item > .link:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+.VPSidebarItem.is-active > .item > .link {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.VPSidebarItem.level-1.is-active > .item > .indicator,
+.VPSidebarItem.level-2.is-active > .item > .indicator {
+  width: 3px;
+  background-color: var(--vp-c-brand-1);
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+ * 6. 本页目录
+ * ========================================================================== */
+
+.VPDocAsideOutline .outline-title {
+  color: var(--vp-c-text-3);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.VPDocAsideOutline .outline-link {
+  padding: 4px 0;
+  transition: color 0.25s;
+}
+
+.VPDocAsideOutline .outline-link.active {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.VPDocAsideOutline .outline-marker {
+  width: 3px;
+  background-color: var(--vp-c-brand-1);
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+ * 7. 正文排版
+ * ========================================================================== */
+
+.vp-doc h1 {
+  font-size: 30px;
+}
+
+.vp-doc h2 {
+  margin: 56px 0 18px;
+  padding-top: 26px;
+  font-size: 25px;
+}
+
+.vp-doc h3 {
+  margin: 36px 0 12px;
+  font-size: 19px;
+}
+
+.vp-doc a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.vp-doc li::marker {
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc blockquote {
+  margin: 20px 0;
+  padding: 12px 18px;
+  background-color: var(--vp-c-bg-soft);
+  border-left: 3px solid var(--vp-c-brand-1);
+  border-radius: 0 10px 10px 0;
+}
+
+.vp-doc blockquote > p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.vp-doc :not(pre) > code {
+  font-weight: 500;
+  border-radius: 6px;
+}
+
+.vp-doc img {
+  border-radius: var(--qin-radius);
+}
+
+/* 表格：卡片化圆角 + 悬浮行高亮 */
+.vp-doc > div > table {
+  margin: 20px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--qin-radius);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.vp-doc > div > table tr {
+  border-top: 0;
+  transition: background-color 0.25s;
+}
+
+.vp-doc > div > table tr:nth-child(2n) {
+  background-color: transparent;
+}
+
+.vp-doc > div > table th,
+.vp-doc > div > table td {
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc > div > table th {
+  color: var(--vp-c-text-1);
+  font-weight: 600;
+  background-color: var(--vp-c-bg-soft);
+}
+
+.vp-doc > div > table tr:last-child td {
+  border-bottom: 0;
+}
+
+.vp-doc > div > table tbody tr:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+/* ==========================================================================
+ * 8. 提示容器
+ * ========================================================================== */
+
+.vp-doc .custom-block {
+  padding: 16px 20px 8px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--qin-radius);
+}
+
+.vp-doc .custom-block.tip {
+  border-color: color-mix(in srgb, var(--vp-c-tip-1) 24%, transparent);
+}
+
+.vp-doc .custom-block.warning {
+  border-color: color-mix(in srgb, var(--vp-c-warning-1) 28%, transparent);
+}
+
+.vp-doc .custom-block.danger {
+  border-color: color-mix(in srgb, var(--vp-c-danger-1) 28%, transparent);
+}
+
+/* ==========================================================================
+ * 9. 代码块与 code-group
+ * ========================================================================== */
+
+/* 代码块固定暗色底，浅色与深色外观下保持同一套配色；内联代码仍跟随外观 */
+.vp-doc {
+  --vp-code-block-bg: #24292e;
+  --vp-code-block-color: #e1e4e8;
+  --vp-code-block-divider-color: #3b4048;
+  --vp-code-lang-color: rgba(235, 235, 245, 0.45);
+  --vp-code-line-number-color: rgba(235, 235, 245, 0.4);
+  --vp-code-line-highlight-color: rgba(255, 255, 255, 0.08);
+  --vp-code-line-diff-add-color: rgba(46, 160, 67, 0.25);
+  --vp-code-line-diff-add-symbol-color: #3fb950;
+  --vp-code-line-diff-remove-color: rgba(248, 81, 73, 0.25);
+  --vp-code-line-diff-remove-symbol-color: #f85149;
+  --vp-code-line-warning-color: rgba(187, 128, 9, 0.25);
+  --vp-code-line-error-color: rgba(248, 81, 73, 0.25);
+  --vp-code-copy-code-border-color: #3b4048;
+  --vp-code-copy-code-bg: #2f363d;
+  --vp-code-copy-code-hover-border-color: #586069;
+  --vp-code-copy-code-hover-bg: #3b4048;
+  --vp-code-copy-code-active-text: #e1e4e8;
+  --vp-code-tab-bg: #24292e;
+  --vp-code-tab-divider: #3b4048;
+  --vp-code-tab-text-color: rgba(235, 235, 245, 0.6);
+  --vp-code-tab-hover-text-color: #e1e4e8;
+  --vp-code-tab-active-text-color: #e1e4e8;
+  --vp-code-tab-active-bar-color: #a8b1ff;
+}
+
+@media (min-width: 640px) {
+  .vp-doc div[class*='language-'] {
+    border-radius: var(--qin-radius);
+    box-shadow: var(--qin-shadow-1);
+  }
+}
+
+/* ==========================================================================
+ * 10. 文末导航
+ * ========================================================================== */
+
+.VPDocFooter .edit-link-button {
+  font-weight: 500;
+}
+
+.VPDocFooter .last-updated {
+  color: var(--vp-c-text-3);
+  font-size: 13px;
+}
+
+.VPDocFooter .pager-link {
+  padding: 14px 18px;
+  border-radius: var(--qin-radius);
+  transition:
+    border-color 0.25s,
+    background-color 0.25s;
+}
+
+.VPDocFooter .pager-link:hover {
+  background-color: var(--vp-c-brand-soft);
+}
+
+/* ==========================================================================
+ * 11. 首页
+ * ========================================================================== */
+
+.VPHome .VPHero {
+  position: relative;
+  overflow: hidden;
+}
+
+.VPHome .VPHero::before {
+  position: absolute;
+  top: -18%;
+  right: -10%;
+  left: -10%;
+  z-index: 0;
+  height: 640px;
+  background-image:
+    radial-gradient(
+      50% 54% at 18% 10%,
+      rgba(99, 102, 241, 0.22),
+      transparent 70%
+    ),
+    radial-gradient(
+      44% 46% at 78% 2%,
+      rgba(14, 165, 233, 0.16),
+      transparent 72%
+    ),
+    radial-gradient(
+      38% 42% at 52% 32%,
+      rgba(124, 58, 237, 0.12),
+      transparent 70%
+    );
+  content: '';
+  pointer-events: none;
+}
+
+html.dark .VPHome .VPHero::before {
+  opacity: 0.6;
+}
+
+.VPHome .VPHero .tagline {
+  max-width: 560px;
+  color: var(--vp-c-text-2);
+}
+
+.VPHome .VPHero .actions {
+  padding-top: 32px;
+}
+
+.VPHome .VPHero .VPButton.brand {
+  border-radius: 999px;
+  box-shadow: 0 12px 24px -14px rgba(79, 70, 229, 0.9);
+  transition:
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+
+.VPHome .VPHero .VPButton.brand:hover {
+  box-shadow: 0 16px 30px -14px rgba(79, 70, 229, 0.95);
+}
+
+.VPHome .VPHero .VPButton.alt {
+  background-color: var(--vp-c-bg-soft);
+  border-color: transparent;
+  border-radius: 999px;
+}
+
+.VPHome .VPHero .VPButton.alt:hover {
+  background-color: var(--vp-c-default-soft);
+  border-color: transparent;
+}
+
+.VPFeature.VPFeature {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--qin-radius);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    transform 0.25s;
+}
+
+.VPFeature.VPFeature::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background-image: var(--qin-gradient);
+  opacity: 0;
+  transition: opacity 0.25s;
+  content: '';
+}
+
+.VPFeature.VPFeature.link:hover {
+  border-color: var(--vp-c-brand-1);
+  box-shadow: var(--qin-shadow-2);
+  transform: translateY(-3px);
+}
+
+.VPFeature.VPFeature.link:hover::after {
+  opacity: 1;
+}
+
+.VPFeature .details {
+  font-weight: 400;
+}
+
+/* ==========================================================================
+ * 12. 当前组件库标识
+ * ========================================================================== */
+
+/* 导航栏标题旁：仅在桌面端展示，超长包名省略并保留完整名称提示 */
+.current-lib {
+  display: inline-block;
+  flex: none;
+  max-width: 120px;
+  margin-left: 8px;
+  padding: 2px 7px;
+  overflow: hidden;
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  background-color: var(--vp-c-brand-soft);
+  border-radius: 6px;
+}
+
+@media (max-width: 959px) {
+  .current-lib {
+    display: none;
+  }
+}
+
+/* 侧边栏顶部：窄视口下以抽屉形式展示同样的标识 */
+.current-lib-sidebar {
+  display: none;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  color: var(--vp-c-text-2);
+  font-size: 12px;
+  line-height: 20px;
+  border-bottom: 1px solid var(--vp-c-divider);
+}
+
+.current-lib-sidebar-value {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 8px;
+  color: var(--vp-c-brand-1);
+  font-weight: 500;
+  background-color: var(--vp-c-brand-soft);
+  border-radius: 6px;
+}
+
+@media (max-width: 959px) {
+  .current-lib-sidebar {
+    display: block;
+  }
+}
+
+/* ==========================================================================
+ * 13. demo 容器与移动端手机壳
+ * ========================================================================== */
+
+/* demo 页以 .demo-scroll 包裹演示组件；移动端视口下保持桌面端内容宽度并横向滚动 */
 @media (max-width: 767px) {
   .vp-doc .demo-scroll {
     padding: 8px 0;
@@ -19,26 +541,98 @@
   }
 }
 
-/*
- * 移动端文档演示容器：按 375 设计稿宽度展示，避免移动组件在桌面文档中铺满。
- * 弹层 / 抽屉仍按视口全屏展示，不受该容器裁剪。
- */
+/* 手机壳：深色边框包裹屏幕，屏幕固定高度并在内部滚动 */
 .mobile-demo-frame {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
-  max-width: 390px;
-  margin: 20px auto;
-  padding: 16px;
-  overflow-x: auto;
-  background: var(--vp-c-bg);
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 16px;
-  box-shadow: var(--vp-shadow-2);
+  max-width: 402px;
+  margin: 24px auto;
+  padding: 10px;
+  background-color: #16181d;
+  border-radius: 46px;
+  box-shadow:
+    0 1px 2px rgba(17, 24, 39, 0.08),
+    0 24px 48px -24px rgba(17, 24, 39, 0.4);
+}
+
+/* 屏幕建立包含块并裁剪，fixed 定位的弹层 / 遮罩以屏幕为边界 */
+.mobile-demo-screen {
+  position: relative;
+  box-sizing: border-box;
+  height: 760px;
+  padding: 0 0 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: var(--vp-c-bg-soft);
+  border-radius: 36px;
+  transform: translateZ(0);
+  contain: layout paint;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+/* 状态栏：固定于屏幕顶部，内容滚动时从其后穿过并让出刘海位置 */
+.mobile-demo-statusbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  height: 34px;
+  background-color: var(--vp-c-bg-soft);
+  pointer-events: none;
+}
+
+.mobile-demo-notch {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 5;
+  width: 92px;
+  height: 22px;
+  background-color: #16181d;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mobile-demo-home-indicator {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 5;
+  width: 120px;
+  height: 4px;
+  background-color: rgba(0, 0, 0, 0.28);
+  border-radius: 999px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+html.dark .mobile-demo-home-indicator {
+  background-color: rgba(255, 255, 255, 0.32);
 }
 
 @media (max-width: 767px) {
   .mobile-demo-frame {
-    padding: 12px;
-    border-radius: 12px;
+    margin: 16px auto;
+    padding: 8px;
+    border-radius: 38px;
+  }
+
+  .mobile-demo-screen {
+    height: 620px;
+    border-radius: 30px;
+  }
+
+  .mobile-demo-notch {
+    top: 10px;
+    width: 78px;
+    height: 18px;
+  }
+
+  .mobile-demo-home-indicator {
+    bottom: 12px;
+    width: 96px;
   }
 }

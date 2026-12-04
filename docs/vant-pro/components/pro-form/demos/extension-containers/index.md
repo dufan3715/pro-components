@@ -8,9 +8,9 @@ import Demo from './demo.vue'
 
 ## 效果
 
-<div class="vp-raw">
+<MobileDemoFrame class="vp-raw">
   <Demo />
-</div>
+</MobileDemoFrame>
 
 ## 渲染层级
 

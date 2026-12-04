@@ -38,4 +38,7 @@ features:
   - title: antdv-next-mobile-pro
     details: 基于 antdv-next mobile 的移动端高级组件库，与 antdv-next 同构的 API，提供 ProForm 等封装组件。
     link: /antdv-next-mobile-pro/guide/introduction
+  - title: AI 编码助手
+    details: 一键初始化 AI 上下文文件，让 AI 编码工具理解本库的规则与 API 用法。
+    link: /ai-integration-guide
 ---

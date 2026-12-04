@@ -518,9 +518,64 @@ export default defineConfig({
     : '/',
   title: 'Qin UI Pro',
   description: '基于 Vue3 UI 组件库二次封装的高级组件集合',
+  lang: 'zh-CN',
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }]],
+  lastUpdated: true,
   themeConfig: {
+    logo: '/logo.svg',
+    outline: {
+      level: [2, 3],
+      label: '本页目录',
+    },
+    docFooter: {
+      prev: '上一篇',
+      next: '下一篇',
+    },
+    sidebarMenuLabel: '菜单',
+    returnToTopLabel: '回到顶部',
+    darkModeSwitchLabel: '外观',
+    lightModeSwitchTitle: '切换到浅色模式',
+    darkModeSwitchTitle: '切换到深色模式',
+    lastUpdated: {
+      text: '最后更新于',
+      formatOptions: {
+        dateStyle: 'medium',
+      },
+    },
+    editLink: {
+      pattern:
+        'https://github.com/dufan3715/pro-components/edit/main/docs/:path',
+      text: '在 GitHub 上编辑此页',
+    },
+    footer: {
+      message: '基于 MIT 许可证发布',
+      copyright: 'Copyright © 2024-present Qin UI Pro',
+    },
     search: {
       provider: 'local',
+      options: {
+        translations: {
+          button: {
+            buttonText: '搜索',
+            buttonAriaLabel: '搜索',
+          },
+          modal: {
+            displayDetails: '显示详细列表',
+            resetButtonTitle: '清除查询条件',
+            backButtonTitle: '关闭搜索',
+            noResultsText: '没有找到结果：',
+            footer: {
+              selectText: '选择',
+              selectKeyAriaLabel: '回车',
+              navigateText: '切换',
+              navigateUpKeyAriaLabel: '向上箭头',
+              navigateDownKeyAriaLabel: '向下箭头',
+              closeText: '关闭',
+              closeKeyAriaLabel: 'Esc',
+            },
+          },
+        },
+      },
     },
     nav: [
       { text: '首页', link: '/' },
@@ -551,6 +606,11 @@ export default defineConfig({
           },
         ],
       },
+      {
+        // 姊妹文档站：Vue Install 脚手架，部署在独立地址，外链由主题自动标记为外部链接
+        text: 'Vue Install',
+        link: 'https://dufan3715.github.io/vue-install/',
+      },
     ],
     sidebar: {
       '/antdv-next-mobile-pro/': antdvNextMobileProSidebar,
@@ -565,6 +625,10 @@ export default defineConfig({
         link: 'https://github.com/dufan3715/pro-components',
       },
     ],
+  },
+  markdown: {
+    // 代码块统一使用暗色高亮主题，不随站点浅色 / 深色外观切换
+    theme: 'github-dark',
   },
   vite: {
     optimizeDeps: {

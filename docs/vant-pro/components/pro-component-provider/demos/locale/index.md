@@ -22,9 +22,9 @@ import Demo from './demo.vue'
 
 <br />
 
-<div class="vp-raw">
+<MobileDemoFrame class="vp-raw">
   <Demo />
-</div>
+</MobileDemoFrame>
 
 ### 代码实现
 

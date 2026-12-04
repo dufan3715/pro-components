@@ -11,9 +11,9 @@ import Demo from './demo.vue'
 ## 运行时渲染演示
 
 <br />
-<div class="vp-raw">
+<MobileDemoFrame class="vp-raw">
   <Demo />
-</div>
+</MobileDemoFrame>
 
 ## 1. 扩充类型定义
 

@@ -10,9 +10,9 @@ import Demo from './demo.vue'
 
 <br />
 <ClientOnly>
-  <div class="mobile-demo-frame vp-raw">
+  <MobileDemoFrame class="vp-raw">
     <Demo />
-  </div>
+  </MobileDemoFrame>
 </ClientOnly>
 
 ## 1. 扩充类型定义

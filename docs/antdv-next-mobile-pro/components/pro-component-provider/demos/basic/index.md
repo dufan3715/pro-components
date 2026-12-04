@@ -14,9 +14,9 @@ import Demo from './demo.vue'
 
 <br />
 <ClientOnly>
-  <div class="mobile-demo-frame vp-raw">
+  <MobileDemoFrame class="vp-raw">
     <Demo />
-  </div>
+  </MobileDemoFrame>
 </ClientOnly>
 
 ### 代码实现
